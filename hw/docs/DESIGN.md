@@ -411,7 +411,7 @@ docker compose up -d --build
 | V14 | middleware ตรวจ role ทุก route และทุก API |
 | V15 | `least_conn` 2 mock · `upstream_stats` |
 | V16 | `proxy_next_upstream error timeout non_idempotent` + `proxy_connect_timeout 2s` + `max_fails=1` |
-| V17 | `BUG_MODE=1` ทำให้ R1 · R4 · G6 ผิดที่ค่าขอบ |
+| V17 | `BUG_MODE=1` ทำให้กติกาในกลุ่ม R1–R4 และ G3–G6 ผิดที่ค่าขอบ 3 ข้อ (รายละเอียดอยู่ใน [BUGS-SECRET.md](BUGS-SECRET.md) เท่านั้น) |
 
 ## 8. โครงโค้ดใต้ `hw/app/`
 

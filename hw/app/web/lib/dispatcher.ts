@@ -808,7 +808,7 @@ export function upstreamStates(rows: readonly UpstreamStatRow[], nowMs: number =
 }
 
 export interface Telemetry {
-  pending: number; // QUEUED + PROCESSING (all) → telemetry-pending
+  pending: number; // รายการปกติ QUEUED + PROCESSING → telemetry-pending (README ข้อกำหนดเว็บ ข้อ 4 · ไม่นับด่วน)
   queued: number;
   processing: number;
   normalPending: number; // P of G6
@@ -843,7 +843,7 @@ export async function getTelemetry(db?: Queryable): Promise<Telemetry> {
   const s = state.rows[0] ?? { paused: false, next_seq: 1, consecutive_urgent: 0 };
   const nowMs = ms(clock.rows[0]?.now ?? null) ?? Date.now(); // DB clock = same clock as the timestamps
   return {
-    pending: Number(c.queued) + Number(c.processing),
+    pending: Number(c.normal),
     queued: Number(c.queued),
     processing: Number(c.processing),
     normalPending: Number(c.normal),

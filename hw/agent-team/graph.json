@@ -1,0 +1,179 @@
+{
+ "goal": "สร้างระบบ BloodCount (โจทย์ 9 · แทร็ก A · ผู้สอบ 56 · ป้ายเครื่อง hw-56a-3725t0 · SEED 1201939752) ครบทั้งเว็บ Next.js + PostgreSQL Outbox + Dispatcher + โหมดจำลอง (NGINX least_conn :8080 → mock-ai-0/mock-ai-1) ที่พอร์ต 3430 ตาม /workspace/hw56a/docs/DESIGN.md และชุด AI: เทรน YOLO11s นับ RBC/WBC/Platelets, GPU Serving FastAPI Micro-batching (GPU0 8101-8104 · GPU1 8201-8204) + NGINX c1/c2/c3, สคริปต์วัดชุดลับ/Loadgen/Failover และ Live Training Dashboard",
+ "defaults": {
+  "difficulty": 1,
+  "timeout": 600
+ },
+ "nodes": [
+  {
+   "id": "B01",
+   "depends_on": [],
+   "difficulty": 2,
+   "cwd": "/workspace/plans/bloodcount/app",
+   "timeout": 900,
+   "prompt": "เป้าหมายรวมของโปรเจกต์: สร้างระบบ BloodCount (โจทย์ 9 · แทร็ก A · ผู้สอบ 56 · ป้ายเครื่อง hw-56a-3725t0 · SEED 1201939752) ครบทั้งเว็บ Next.js + PostgreSQL Outbox + Dispatcher + โหมดจำลอง (NGINX least_conn :8080 → mock-ai-0/mock-ai-1) ที่พอร์ต 3430 ตาม /workspace/hw56a/docs/DESIGN.md และชุด AI: เทรน YOLO11s นับ RBC/WBC/Platelets, GPU Serving FastAPI Micro-batching (GPU0 8101-8104 · GPU1 8201-8204) + NGINX c1/c2/c3, สคริปต์วัดชุดลับ/Loadgen/Failover และ Live Training Dashboard\nคุณรับผิดชอบบล็อก B01 (1 ใน 12 บล็อก): โครงโปรเจกต์ Docker Compose, .env.example และ Next.js scaffold\nรายละเอียดงาน: อ่าน /workspace/hw56a/docs/DESIGN.md หัวข้อ 1, 7 (ส่วนที่ 1) และ 8 กับ /workspace/hw56a/docs/HOMEWORK-README.md หัวข้อ 'ระบบที่ต้องสร้าง' และ 'เว็บ' · ดูโครงตัวอย่างได้ที่ /workspace/hw56a/ref-sitefleet/web (โจทย์อื่น ใช้ดูโครงเท่านั้น) · สร้าง docker-compose.yml ที่รันด้วย cp .env.example .env && docker compose up -d --build ได้ทันที · mount ./logs ให้ nginx เขียน nginx_access.log · Next.js 15 + TypeScript ใน web/ (package.json มี script build, start, test โดย test ใช้ vitest) · ห้ามใส่ key หรือรหัสผ่านจริง\nไฟล์ผลที่ต้องเขียน: /workspace/plans/bloodcount/app/docker-compose.yml (โฟลเดอร์ทำงานร่วมของทีม = /workspace/plans/bloodcount/app)\nเกณฑ์เสร็จ (ต้องตรวจได้): docker-compose.yml มี 5 service (web พอร์ต 127.0.0.1:3430, db, nginx, mock-ai-0, mock-ai-1) · .env.example มี AI_MODE=mock ENABLE_TEST_API=1 TEST_KEY=hw-test-key BUG_MODE=0 MOCK_DELAY_MS=200 STUDENT_TAG=hw-56a-3725t0 · มี web/package.json web/Dockerfile web/tsconfig.json web/next.config.mjs\nห้ามแก้หรือลบไฟล์ของบล็อกอื่น เขียนเฉพาะ docker-compose.yml\nห้ามทำงานนอกโฟลเดอร์ app/ ของแผนนี้\nเมื่อเสร็จ ตอบสั้น ๆ 1–2 บรรทัดว่าเขียนไฟล์อะไร (path) และผ่านเกณฑ์เสร็จหรือไม่",
+   "account": "cyolo",
+   "type": "task",
+   "board": true
+  },
+  {
+   "id": "B02",
+   "depends_on": [],
+   "difficulty": 1,
+   "cwd": "/workspace/plans/bloodcount/app",
+   "timeout": 900,
+   "prompt": "เป้าหมายรวมของโปรเจกต์: สร้างระบบ BloodCount (โจทย์ 9 · แทร็ก A · ผู้สอบ 56 · ป้ายเครื่อง hw-56a-3725t0 · SEED 1201939752) ครบทั้งเว็บ Next.js + PostgreSQL Outbox + Dispatcher + โหมดจำลอง (NGINX least_conn :8080 → mock-ai-0/mock-ai-1) ที่พอร์ต 3430 ตาม /workspace/hw56a/docs/DESIGN.md และชุด AI: เทรน YOLO11s นับ RBC/WBC/Platelets, GPU Serving FastAPI Micro-batching (GPU0 8101-8104 · GPU1 8201-8204) + NGINX c1/c2/c3, สคริปต์วัดชุดลับ/Loadgen/Failover และ Live Training Dashboard\nคุณรับผิดชอบบล็อก B02 (1 ใน 12 บล็อก): โลโก้ BloodCount\nหมายเหตุ: รอบแรกบล็อกนี้ใช้ทักษะ image บนบัญชี Codex แต่บัญชีนั้นไม่มีเครื่องมือสร้างภาพ จึงเปลี่ยนมาวาดด้วยโค้ดแทน\nรายละเอียดงาน: เขียนสคริปต์ Python ที่ /workspace/plans/bloodcount/app/web/public/make_logo.py ใช้ Pillow ถ้ามี (ถ้าไม่มีให้เขียน PNG เองด้วย zlib+struct ของไลบรารีมาตรฐาน ห้าม pip install) วาดโลโก้สี่เหลี่ยมจัตุรัส 512x512 สไตล์ flat medical icon: หยดเลือดสีแดงเลือดหมู (#8B1E2D หรือใกล้เคียง) บนพื้นขาวหรือโปร่งใส ภายในหยดมีวงกลมเซลล์เม็ดเลือดสีขาว/ชมพู 3–5 วงคล้ายภาพใต้กล้องจุลทรรศน์ ไม่มีตัวอักษร ขอบเรียบ (วาดใหญ่แล้วย่อเพื่อ anti-alias ถ้าใช้ Pillow) แล้วรันสคริปต์ให้ได้ไฟล์ /workspace/plans/bloodcount/app/web/public/logo.png\nเกณฑ์เสร็จ (ต้องตรวจได้): logo.png มีอยู่จริง เป็น PNG ถูกต้อง (ขึ้นต้นด้วย \\x89PNG) ขนาด 512x512 ไม่ใช่ภาพว่างสีเดียว\nห้ามแก้หรือลบไฟล์ของบล็อกอื่น เขียนเฉพาะ web/public/logo.png และ web/public/make_logo.py\nห้ามทำงานนอกโฟลเดอร์ app/ ของแผนนี้\nเมื่อเสร็จ ตอบสั้น ๆ 1–2 บรรทัดว่าเขียนไฟล์อะไร (path) และผ่านเกณฑ์เสร็จหรือไม่",
+   "account": "yolo",
+   "path": "/workspace/plans/bloodcount/app/web/public/logo.png",
+   "type": "task",
+   "board": true
+  },
+  {
+   "id": "B03",
+   "depends_on": [
+    "B01"
+   ],
+   "difficulty": 2,
+   "cwd": "/workspace/plans/bloodcount/app",
+   "timeout": 1800,
+   "prompt": "เป้าหมายรวมของโปรเจกต์: สร้างระบบ BloodCount (โจทย์ 9 · แทร็ก A · ผู้สอบ 56 · ป้ายเครื่อง hw-56a-3725t0 · SEED 1201939752) ครบทั้งเว็บ Next.js + PostgreSQL Outbox + Dispatcher + โหมดจำลอง (NGINX least_conn :8080 → mock-ai-0/mock-ai-1) ที่พอร์ต 3430 ตาม /workspace/hw56a/docs/DESIGN.md และชุด AI: เทรน YOLO11s นับ RBC/WBC/Platelets, GPU Serving FastAPI Micro-batching (GPU0 8101-8104 · GPU1 8201-8204) + NGINX c1/c2/c3, สคริปต์วัดชุดลับ/Loadgen/Failover และ Live Training Dashboard\nคุณรับผิดชอบบล็อก B03 (1 ใน 12 บล็อก): PostgreSQL schema, migration และ seed บัญชีทดสอบ\nรายละเอียดงาน: อ่าน /workspace/hw56a/docs/DESIGN.md หัวข้อ 2, 6 และ 7 (ส่วนที่ 2) · มี advisory lock key 56 สำหรับ dispatcher · คอลัมน์ next_seq, consecutive_urgent, lease_until ตาม DESIGN · ใช้ BIGINT/INTEGER ไม่ใช้ float\nไฟล์ผลที่ต้องเขียน: /workspace/plans/bloodcount/app/web/db/schema.sql (โฟลเดอร์ทำงานร่วมของทีม = /workspace/plans/bloodcount/app)\nเกณฑ์เสร็จ (ต้องตรวจได้): web/db/schema.sql สร้างตารางตาม ER ใน DESIGN.md หัวข้อ 2 (users · batches · items · outbox · dispatcher_state · overrides · audit) และ web/db/seed.sql สร้างบัญชีทดสอบทุกบัญชีในส่วนที่ 2 รหัสผ่าน Hw-test-pass เก็บเป็น hash · docker-compose โหลดทั้ง 2 ไฟล์ตอน db เริ่ม\nไฟล์ของบล็อกก่อนหน้าที่ต้องอ่านก่อนเริ่ม (อ่านเองจากไฟล์ ไม่ต้องให้ใครส่งเนื้อหามา):\n- /workspace/plans/bloodcount/app/docker-compose.yml (ผลของ B01: โครงโปรเจกต์ Docker Compose, .env.example และ Next.js scaffold)\nห้ามแก้หรือลบไฟล์ของบล็อกอื่น เขียนเฉพาะ web/db/schema.sql\nห้ามทำงานนอกโฟลเดอร์ app/ ของแผนนี้\nเมื่อเสร็จ ตอบสั้น ๆ 1–2 บรรทัดว่าเขียนไฟล์อะไร (path) และผ่านเกณฑ์เสร็จหรือไม่",
+   "account": "yolo",
+   "type": "task",
+   "board": true
+  },
+  {
+   "id": "B04",
+   "depends_on": [
+    "B01"
+   ],
+   "difficulty": 3,
+   "cwd": "/workspace/plans/bloodcount/app",
+   "timeout": 1800,
+   "prompt": "เป้าหมายรวมของโปรเจกต์: สร้างระบบ BloodCount (โจทย์ 9 · แทร็ก A · ผู้สอบ 56 · ป้ายเครื่อง hw-56a-3725t0 · SEED 1201939752) ครบทั้งเว็บ Next.js + PostgreSQL Outbox + Dispatcher + โหมดจำลอง (NGINX least_conn :8080 → mock-ai-0/mock-ai-1) ที่พอร์ต 3430 ตาม /workspace/hw56a/docs/DESIGN.md และชุด AI: เทรน YOLO11s นับ RBC/WBC/Platelets, GPU Serving FastAPI Micro-batching (GPU0 8101-8104 · GPU1 8201-8204) + NGINX c1/c2/c3, สคริปต์วัดชุดลับ/Loadgen/Failover และ Live Training Dashboard\nคุณรับผิดชอบบล็อก B04 (1 ใน 12 บล็อก): กติกา R1–R4 · G7–G10 · BUG_MODE และ unit test\nรายละเอียดงาน: อ่าน /workspace/hw56a/docs/REQUIREMENTS.md (BR) · TEST-DATA.md · BUGS-SECRET.md · PROBLEM.md หัวข้อกติกา · ค่าขอบต้องตรงตารางค่าขอบของโจทย์ทุกจุด · BUG_MODE อ่านจาก process.env ตอนเรียกฟังก์ชัน (ไม่ใช่ตอน import) · ผู้ตรวจต้องรัน unit test เองและเทียบค่าขอบกับ PROBLEM.md\nไฟล์ผลที่ต้องเขียน: /workspace/plans/bloodcount/app/web/lib/rules.ts (โฟลเดอร์ทำงานร่วมของทีม = /workspace/plans/bloodcount/app)\nเกณฑ์เสร็จ (ต้องตรวจได้): web/lib/rules.ts มี evaluateStatus (R1–R4 + G7) ตรงกับ DESIGN.md หัวข้อ 4.1 · ฟังก์ชัน G8 (เหตุผล ≥ 10 ตัวอักษร นับแบบ Unicode code point หลังตัดช่องว่างหัวท้าย ตาม HOMEWORK-README.md และ TC-G8-2) G9 (ปัดครึ่งขึ้นด้วยจำนวนเต็ม) G10 (< 70.0 แดง) · BUG_MODE=1 เปิดบั๊กตาม /workspace/hw56a/docs/BUGS-SECRET.md ครบ 3 ข้อ · web/lib/rules.test.ts ครอบคลุม TC ทุกข้อใน TEST-DATA.md หมวด R1–R4 PRI MOCK G8 G9 G10 และ npx vitest run ผ่านทั้งหมดเมื่อ BUG_MODE=0\nไฟล์ของบล็อกก่อนหน้าที่ต้องอ่านก่อนเริ่ม (อ่านเองจากไฟล์ ไม่ต้องให้ใครส่งเนื้อหามา):\n- /workspace/plans/bloodcount/app/docker-compose.yml (ผลของ B01: โครงโปรเจกต์ Docker Compose, .env.example และ Next.js scaffold)\nห้ามแก้หรือลบไฟล์ของบล็อกอื่น เขียนเฉพาะ web/lib/rules.ts\nห้ามทำงานนอกโฟลเดอร์ app/ ของแผนนี้\nเมื่อเสร็จ ตอบสั้น ๆ 1–2 บรรทัดว่าเขียนไฟล์อะไร (path) และผ่านเกณฑ์เสร็จหรือไม่",
+   "type": "review",
+   "worker": "yolo",
+   "reviewer": "cyolo",
+   "criteria": "web/lib/rules.ts มี evaluateStatus (R1–R4 + G7) ตรงกับ DESIGN.md หัวข้อ 4.1 · ฟังก์ชัน G8 (เหตุผล ≥ 10 ตัวอักษร นับแบบ Unicode code point หลังตัดช่องว่างหัวท้าย ตาม HOMEWORK-README.md และ TC-G8-2) G9 (ปัดครึ่งขึ้นด้วยจำนวนเต็ม) G10 (< 70.0 แดง) · BUG_MODE=1 เปิดบั๊กตาม /workspace/hw56a/docs/BUGS-SECRET.md ครบ 3 ข้อ · web/lib/rules.test.ts ครอบคลุม TC ทุกข้อใน TEST-DATA.md หมวด R1–R4 PRI MOCK G8 G9 G10 และ npx vitest run ผ่านทั้งหมดเมื่อ BUG_MODE=0 · ไฟล์ /workspace/plans/bloodcount/app/web/lib/rules.ts มีอยู่จริงและตรงโจทย์ (เปิดไฟล์ตรวจเอง)",
+   "max_rounds": 2,
+   "review_difficulty": 3,
+   "account": "any",
+   "board": true
+  },
+  {
+   "id": "B05",
+   "depends_on": [
+    "B01"
+   ],
+   "difficulty": 2,
+   "cwd": "/workspace/plans/bloodcount/app",
+   "timeout": 900,
+   "prompt": "เป้าหมายรวมของโปรเจกต์: สร้างระบบ BloodCount (โจทย์ 9 · แทร็ก A · ผู้สอบ 56 · ป้ายเครื่อง hw-56a-3725t0 · SEED 1201939752) ครบทั้งเว็บ Next.js + PostgreSQL Outbox + Dispatcher + โหมดจำลอง (NGINX least_conn :8080 → mock-ai-0/mock-ai-1) ที่พอร์ต 3430 ตาม /workspace/hw56a/docs/DESIGN.md และชุด AI: เทรน YOLO11s นับ RBC/WBC/Platelets, GPU Serving FastAPI Micro-batching (GPU0 8101-8104 · GPU1 8201-8204) + NGINX c1/c2/c3, สคริปต์วัดชุดลับ/Loadgen/Failover และ Live Training Dashboard\nคุณรับผิดชอบบล็อก B05 (1 ใน 12 บล็อก): mock-ai (FastAPI ตอบจากชื่อไฟล์) และ NGINX โหมดจำลอง\nรายละเอียดงาน: อ่าน /workspace/hw56a/docs/DESIGN.md หัวข้อ 5 และ 7 (ส่วนที่ 3) กับ PROBLEM.md หัวข้อ 'รูปแบบจำลอง' · รูปแบบ log ต้องตรง HOMEWORK-README.md หัวข้อ NGINX log format ทุกตัวอักษร · ตัวอย่าง nginx ของโจทย์อื่นอยู่ที่ /workspace/hw56a/ref-sitefleet/serving/\nไฟล์ผลที่ต้องเขียน: /workspace/plans/bloodcount/app/nginx/nginx.conf (โฟลเดอร์ทำงานร่วมของทีม = /workspace/plans/bloodcount/app)\nเกณฑ์เสร็จ (ต้องตรวจได้): nginx/nginx.conf ฟัง :8080 upstream least_conn → mock-ai-0:8000 mock-ai-1:8000 log_format ลงท้าย hw-56a-3725t0 และส่ง X-Upstream กลับ · mock-ai/server.py ตอบ POST /v1/count ตามรูปแบบจำลอง (ชื่อไฟล์ r<R>_w<W>_p<P> · fail2 ล้ม 2 ครั้งแรกตาม X-Attempt · หน่วง MOCK_DELAY_MS) · mock-ai/Dockerfile build ได้\nไฟล์ของบล็อกก่อนหน้าที่ต้องอ่านก่อนเริ่ม (อ่านเองจากไฟล์ ไม่ต้องให้ใครส่งเนื้อหามา):\n- /workspace/plans/bloodcount/app/docker-compose.yml (ผลของ B01: โครงโปรเจกต์ Docker Compose, .env.example และ Next.js scaffold)\nห้ามแก้หรือลบไฟล์ของบล็อกอื่น เขียนเฉพาะ nginx/nginx.conf\nห้ามทำงานนอกโฟลเดอร์ app/ ของแผนนี้\nเมื่อเสร็จ ตอบสั้น ๆ 1–2 บรรทัดว่าเขียนไฟล์อะไร (path) และผ่านเกณฑ์เสร็จหรือไม่",
+   "account": "cyolo",
+   "type": "task",
+   "board": true
+  },
+  {
+   "id": "B09",
+   "depends_on": [
+    "B01"
+   ],
+   "difficulty": 3,
+   "cwd": "/workspace/plans/bloodcount/app",
+   "timeout": 1800,
+   "prompt": "เป้าหมายรวมของโปรเจกต์: สร้างระบบ BloodCount (โจทย์ 9 · แทร็ก A · ผู้สอบ 56 · ป้ายเครื่อง hw-56a-3725t0 · SEED 1201939752) ครบทั้งเว็บ Next.js + PostgreSQL Outbox + Dispatcher + โหมดจำลอง (NGINX least_conn :8080 → mock-ai-0/mock-ai-1) ที่พอร์ต 3430 ตาม /workspace/hw56a/docs/DESIGN.md และชุด AI: เทรน YOLO11s นับ RBC/WBC/Platelets, GPU Serving FastAPI Micro-batching (GPU0 8101-8104 · GPU1 8201-8204) + NGINX c1/c2/c3, สคริปต์วัดชุดลับ/Loadgen/Failover และ Live Training Dashboard\nคุณรับผิดชอบบล็อก B09 (1 ใน 12 บล็อก): เตรียมข้อมูล BCCD และสคริปต์เทรน YOLO11s (baseline จบ epoch 3) + วัด validation\nรายละเอียดงาน: อ่าน PROBLEM.md หัวข้อ dataset ตัวชี้วัดคุณภาพ และ HOMEWORK-README.md หัวข้อ train-config.json · กติกาสถานะเขียนเป็น Python ให้ผลตรงกับ web/lib/rules.ts (ถ้ายังไม่มีให้ยึด DESIGN.md 4.1) · รันบน GPU เช่าจริงทีหลัง ตอนนี้ทดสอบแค่ py_compile และ --dry-run\nไฟล์ผลที่ต้องเขียน: /workspace/plans/bloodcount/app/ai/train/train.py (โฟลเดอร์ทำงานร่วมของทีม = /workspace/plans/bloodcount/app)\nเกณฑ์เสร็จ (ต้องตรวจได้): ai/train/prepare_data.py ดาวน์โหลด bccd-ouzjz v2 ใช้ train 255 / val 73 เท่านั้น (ห้ามแตะ test) · ai/train/train.py เทรน yolo11s.pt seed 1201939752 อย่างน้อย 10 epoch บันทึก baseline.pt ตอนจบ epoch 3 และ best.pt · เขียน results/train/train-config.json ตามฟิลด์ในโจทย์ · ai/eval/eval_val.py คิด status_agreement ด้วย rules เดียวกับเว็บ · python -m py_compile ผ่านทุกไฟล์\nไฟล์ของบล็อกก่อนหน้าที่ต้องอ่านก่อนเริ่ม (อ่านเองจากไฟล์ ไม่ต้องให้ใครส่งเนื้อหามา):\n- /workspace/plans/bloodcount/app/docker-compose.yml (ผลของ B01: โครงโปรเจกต์ Docker Compose, .env.example และ Next.js scaffold)\nห้ามแก้หรือลบไฟล์ของบล็อกอื่น เขียนเฉพาะ ai/train/train.py\nห้ามทำงานนอกโฟลเดอร์ app/ ของแผนนี้\nเมื่อเสร็จ ตอบสั้น ๆ 1–2 บรรทัดว่าเขียนไฟล์อะไร (path) และผ่านเกณฑ์เสร็จหรือไม่",
+   "account": "yolo",
+   "type": "task",
+   "board": true
+  },
+  {
+   "id": "B10",
+   "depends_on": [
+    "B01"
+   ],
+   "difficulty": 3,
+   "cwd": "/workspace/plans/bloodcount/app",
+   "timeout": 1800,
+   "prompt": "เป้าหมายรวมของโปรเจกต์: สร้างระบบ BloodCount (โจทย์ 9 · แทร็ก A · ผู้สอบ 56 · ป้ายเครื่อง hw-56a-3725t0 · SEED 1201939752) ครบทั้งเว็บ Next.js + PostgreSQL Outbox + Dispatcher + โหมดจำลอง (NGINX least_conn :8080 → mock-ai-0/mock-ai-1) ที่พอร์ต 3430 ตาม /workspace/hw56a/docs/DESIGN.md และชุด AI: เทรน YOLO11s นับ RBC/WBC/Platelets, GPU Serving FastAPI Micro-batching (GPU0 8101-8104 · GPU1 8201-8204) + NGINX c1/c2/c3, สคริปต์วัดชุดลับ/Loadgen/Failover และ Live Training Dashboard\nคุณรับผิดชอบบล็อก B10 (1 ใน 12 บล็อก): GPU Serving: FastAPI micro-batching (8101–8104 · 8201–8204) + NGINX c1/c2/c3 + สคริปต์เปิดบริการ\nรายละเอียดงาน: อ่าน /workspace/hw56a/docs/DESIGN.md หัวข้อ 5 · HOMEWORK-README.md หัวข้อ Serving และ NGINX log format · ใช้ CUDA_VISIBLE_DEVICES แยก GPU · ห้ามแก้ไฟล์ใน nginx/nginx.conf (ของ B05)\nไฟล์ผลที่ต้องเขียน: /workspace/plans/bloodcount/app/ai/serve/server.py (โฟลเดอร์ทำงานร่วมของทีม = /workspace/plans/bloodcount/app)\nเกณฑ์เสร็จ (ต้องตรวจได้): ai/serve/server.py ให้บริการ POST /v1/count ตาม API contract เดียวกับ mock-ai (DESIGN.md หัวข้อ 5) ด้วย micro-batching (ตั้งขนาดชุดและเวลารอได้) · ai/serve/start_c1.sh start_c2.sh start_c3.sh เปิด 4 process ต่อ GPU ที่พอร์ตตามโจทย์ · nginx/gpu/nginx.conf nginx_c1.conf nginx_c2.conf least_conn log_format ลงท้าย hw-56a-3725t0 · python -m py_compile ผ่าน\nไฟล์ของบล็อกก่อนหน้าที่ต้องอ่านก่อนเริ่ม (อ่านเองจากไฟล์ ไม่ต้องให้ใครส่งเนื้อหามา):\n- /workspace/plans/bloodcount/app/docker-compose.yml (ผลของ B01: โครงโปรเจกต์ Docker Compose, .env.example และ Next.js scaffold)\nห้ามแก้หรือลบไฟล์ของบล็อกอื่น เขียนเฉพาะ ai/serve/server.py\nห้ามทำงานนอกโฟลเดอร์ app/ ของแผนนี้\nเมื่อเสร็จ ตอบสั้น ๆ 1–2 บรรทัดว่าเขียนไฟล์อะไร (path) และผ่านเกณฑ์เสร็จหรือไม่",
+   "account": "yolo",
+   "type": "task",
+   "board": true
+  },
+  {
+   "id": "B07",
+   "depends_on": [
+    "B03",
+    "B04"
+   ],
+   "difficulty": 3,
+   "cwd": "/workspace/plans/bloodcount/app",
+   "timeout": 2700,
+   "prompt": "เป้าหมายรวมของโปรเจกต์: สร้างระบบ BloodCount (โจทย์ 9 · แทร็ก A · ผู้สอบ 56 · ป้ายเครื่อง hw-56a-3725t0 · SEED 1201939752) ครบทั้งเว็บ Next.js + PostgreSQL Outbox + Dispatcher + โหมดจำลอง (NGINX least_conn :8080 → mock-ai-0/mock-ai-1) ที่พอร์ต 3430 ตาม /workspace/hw56a/docs/DESIGN.md และชุด AI: เทรน YOLO11s นับ RBC/WBC/Platelets, GPU Serving FastAPI Micro-batching (GPU0 8101-8104 · GPU1 8201-8204) + NGINX c1/c2/c3, สคริปต์วัดชุดลับ/Loadgen/Failover และ Live Training Dashboard\nคุณรับผิดชอบบล็อก B07 (1 ใน 12 บล็อก): API routes ทั้งหมด (login · submit · results · override · report · telemetry · test API)\nรายละเอียดงาน: อ่าน /workspace/hw56a/docs/DESIGN.md หัวข้อ 7 ทุกส่วน · REQUIREMENTS.md FR-01 ถึง FR-17 · HOMEWORK-README.md หัวข้อ 'เว็บ' และ 'API ทดสอบ' · ห้ามแก้ web/lib/rules.ts และ web/lib/dispatcher.ts (เรียกใช้อย่างเดียว ถ้ายังไม่มี dispatcher ให้ import ตามชื่อฟังก์ชันใน DESIGN)\nไฟล์ผลที่ต้องเขียน: /workspace/plans/bloodcount/app/web/app/api/submit/route.ts (โฟลเดอร์ทำงานร่วมของทีม = /workspace/plans/bloodcount/app)\nเกณฑ์เสร็จ (ต้องตรวจได้): มี route ครบตาม DESIGN.md หัวข้อ 7 และ HOMEWORK-README.md หัวข้อเว็บ: auth (cookie session · RBAC staff/reviewer/admin) · submit (multipart ≤ 5MB · ชุดด่วน G3) · results · override (G8) · report (G9/G10 · Asia/Bangkok) · telemetry · /api/test/* ใช้ได้เมื่อ ENABLE_TEST_API=1 และ header X-Test-Key ตรง TEST_KEY · npx tsc --noEmit ผ่าน\nไฟล์ของบล็อกก่อนหน้าที่ต้องอ่านก่อนเริ่ม (อ่านเองจากไฟล์ ไม่ต้องให้ใครส่งเนื้อหามา):\n- /workspace/plans/bloodcount/app/web/db/schema.sql (ผลของ B03: PostgreSQL schema, migration และ seed บัญชีทดสอบ)\n- /workspace/plans/bloodcount/app/web/lib/rules.ts (ผลของ B04: กติกา R1–R4 · G7–G10 · BUG_MODE และ unit test)\nห้ามแก้หรือลบไฟล์ของบล็อกอื่น เขียนเฉพาะ web/app/api/submit/route.ts\nห้ามทำงานนอกโฟลเดอร์ app/ ของแผนนี้\nเมื่อเสร็จ ตอบสั้น ๆ 1–2 บรรทัดว่าเขียนไฟล์อะไร (path) และผ่านเกณฑ์เสร็จหรือไม่",
+   "account": "yolo",
+   "type": "task",
+   "board": true
+  },
+  {
+   "id": "B06",
+   "depends_on": [
+    "B03",
+    "B04",
+    "B05"
+   ],
+   "difficulty": 3,
+   "cwd": "/workspace/plans/bloodcount/app",
+   "timeout": 2700,
+   "prompt": "เป้าหมายรวมของโปรเจกต์: สร้างระบบ BloodCount (โจทย์ 9 · แทร็ก A · ผู้สอบ 56 · ป้ายเครื่อง hw-56a-3725t0 · SEED 1201939752) ครบทั้งเว็บ Next.js + PostgreSQL Outbox + Dispatcher + โหมดจำลอง (NGINX least_conn :8080 → mock-ai-0/mock-ai-1) ที่พอร์ต 3430 ตาม /workspace/hw56a/docs/DESIGN.md และชุด AI: เทรน YOLO11s นับ RBC/WBC/Platelets, GPU Serving FastAPI Micro-batching (GPU0 8101-8104 · GPU1 8201-8204) + NGINX c1/c2/c3, สคริปต์วัดชุดลับ/Loadgen/Failover และ Live Training Dashboard\nคุณรับผิดชอบบล็อก B06 (1 ใน 12 บล็อก): Outbox Dispatcher (G3 ชุดด่วน · G4 4:1 · G5 ลองซ้ำ 3 ครั้ง · G6 เพดาน 200) และ telemetry\nรายละเอียดงาน: อ่าน /workspace/hw56a/docs/DESIGN.md หัวข้อ 3, 4, 6 ทั้งหมด และ REQUIREMENTS.md BR-G3 ถึง BR-G6 · ใช้ evaluateStatus จาก web/lib/rules.ts และ schema จาก web/db/schema.sql · Dispatcher เริ่มในโปรเซสของ web (instrumentation หรือ worker loop) และกู้งานค้างด้วย lease_until · ผู้ตรวจต้องเช็กว่ารีเซ็ตแล้ว next_seq = 1\nไฟล์ผลที่ต้องเขียน: /workspace/plans/bloodcount/app/web/lib/dispatcher.ts (โฟลเดอร์ทำงานร่วมของทีม = /workspace/plans/bloodcount/app)\nเกณฑ์เสร็จ (ต้องตรวจได้): web/lib/dispatcher.ts หยิบงานจาก outbox ด้วย FOR UPDATE SKIP LOCKED ภายใต้ advisory lock 56 · ลำดับด่วน:ปกติ 4:1 และกำหนด data-seq ครั้งแรกที่หยิบ · ลองซ้ำ ≤ 3 ครั้งพร้อม X-Attempt แล้วเป็น ERROR · ปฏิเสธเกินเพดาน 200 ด้วย 429 + Retry-After ตาม DESIGN 6.2 · บันทึก upstream (X-Upstream) ให้ telemetry ใช้ · มี unit test ของลำดับ 4:1 และ Retry-After ที่ผ่าน\nไฟล์ของบล็อกก่อนหน้าที่ต้องอ่านก่อนเริ่ม (อ่านเองจากไฟล์ ไม่ต้องให้ใครส่งเนื้อหามา):\n- /workspace/plans/bloodcount/app/web/db/schema.sql (ผลของ B03: PostgreSQL schema, migration และ seed บัญชีทดสอบ)\n- /workspace/plans/bloodcount/app/web/lib/rules.ts (ผลของ B04: กติกา R1–R4 · G7–G10 · BUG_MODE และ unit test)\n- /workspace/plans/bloodcount/app/nginx/nginx.conf (ผลของ B05: mock-ai (FastAPI ตอบจากชื่อไฟล์) และ NGINX โหมดจำลอง)\nห้ามแก้หรือลบไฟล์ของบล็อกอื่น เขียนเฉพาะ web/lib/dispatcher.ts\nห้ามทำงานนอกโฟลเดอร์ app/ ของแผนนี้\nเมื่อเสร็จ ตอบสั้น ๆ 1–2 บรรทัดว่าเขียนไฟล์อะไร (path) และผ่านเกณฑ์เสร็จหรือไม่",
+   "type": "review",
+   "worker": "yolo",
+   "reviewer": "cyolo",
+   "criteria": "web/lib/dispatcher.ts หยิบงานจาก outbox ด้วย FOR UPDATE SKIP LOCKED ภายใต้ advisory lock 56 · ลำดับด่วน:ปกติ 4:1 และกำหนด data-seq ครั้งแรกที่หยิบ · ลองซ้ำ ≤ 3 ครั้งพร้อม X-Attempt แล้วเป็น ERROR · ปฏิเสธเกินเพดาน 200 ด้วย 429 + Retry-After ตาม DESIGN 6.2 · บันทึก upstream (X-Upstream) ให้ telemetry ใช้ · มี unit test ของลำดับ 4:1 และ Retry-After ที่ผ่าน · ไฟล์ /workspace/plans/bloodcount/app/web/lib/dispatcher.ts มีอยู่จริงและตรงโจทย์ (เปิดไฟล์ตรวจเอง)",
+   "max_rounds": 2,
+   "review_difficulty": 3,
+   "account": "any",
+   "board": true
+  },
+  {
+   "id": "B11",
+   "depends_on": [
+    "B09",
+    "B10"
+   ],
+   "difficulty": 3,
+   "cwd": "/workspace/plans/bloodcount/app",
+   "timeout": 1800,
+   "prompt": "เป้าหมายรวมของโปรเจกต์: สร้างระบบ BloodCount (โจทย์ 9 · แทร็ก A · ผู้สอบ 56 · ป้ายเครื่อง hw-56a-3725t0 · SEED 1201939752) ครบทั้งเว็บ Next.js + PostgreSQL Outbox + Dispatcher + โหมดจำลอง (NGINX least_conn :8080 → mock-ai-0/mock-ai-1) ที่พอร์ต 3430 ตาม /workspace/hw56a/docs/DESIGN.md และชุด AI: เทรน YOLO11s นับ RBC/WBC/Platelets, GPU Serving FastAPI Micro-batching (GPU0 8101-8104 · GPU1 8201-8204) + NGINX c1/c2/c3, สคริปต์วัดชุดลับ/Loadgen/Failover และ Live Training Dashboard\nคุณรับผิดชอบบล็อก B11 (1 ใน 12 บล็อก): สคริปต์วัดชุดลับ · Loadgen · Failover และ Live Training Dashboard\nรายละเอียดงาน: อ่าน HOMEWORK-README.md หัวข้อ predictions schema, Serving benchmark, failover, dashboard · ใช้ server จาก ai/serve/ และ train-config จาก ai/train/ · ห้ามแก้ไฟล์ของบล็อกอื่น\nไฟล์ผลที่ต้องเขียน: /workspace/plans/bloodcount/app/ai/loadgen/loadgen.py (โฟลเดอร์ทำงานร่วมของทีม = /workspace/plans/bloodcount/app)\nเกณฑ์เสร็จ (ต้องตรวจได้): ai/eval/eval_hidden.py อ่านภาพตาม ORDER ส่ง 4 คำขอพร้อมกันผ่าน :8080 แล้วเขียน predictions ตาม schema ของ HOMEWORK-README.md · ai/loadgen/loadgen.py closed-loop ขั้น 1…256 warm-up 10 วินาที วัด 60 วินาที รายงาน p95 latency และ error · ai/loadgen/failover.py · dashboard/ หน้า 1280×720 + สคริปต์ Playwright จับภาพทุก 20 วินาที · py_compile ผ่าน\nไฟล์ของบล็อกก่อนหน้าที่ต้องอ่านก่อนเริ่ม (อ่านเองจากไฟล์ ไม่ต้องให้ใครส่งเนื้อหามา):\n- /workspace/plans/bloodcount/app/ai/train/train.py (ผลของ B09: เตรียมข้อมูล BCCD และสคริปต์เทรน YOLO11s (baseline จบ epoch 3) + วัด validation)\n- /workspace/plans/bloodcount/app/ai/serve/server.py (ผลของ B10: GPU Serving: FastAPI micro-batching (8101–8104 · 8201–8204) + NGINX c1/c2/c3 + สคริปต์เปิดบริการ)\nห้ามแก้หรือลบไฟล์ของบล็อกอื่น เขียนเฉพาะ ai/loadgen/loadgen.py\nห้ามทำงานนอกโฟลเดอร์ app/ ของแผนนี้\nเมื่อเสร็จ ตอบสั้น ๆ 1–2 บรรทัดว่าเขียนไฟล์อะไร (path) และผ่านเกณฑ์เสร็จหรือไม่",
+   "account": "yolo",
+   "type": "task",
+   "board": true
+  },
+  {
+   "id": "B08",
+   "depends_on": [
+    "B02",
+    "B07"
+   ],
+   "difficulty": 3,
+   "cwd": "/workspace/plans/bloodcount/app",
+   "timeout": 2700,
+   "prompt": "เป้าหมายรวมของโปรเจกต์: สร้างระบบ BloodCount (โจทย์ 9 · แทร็ก A · ผู้สอบ 56 · ป้ายเครื่อง hw-56a-3725t0 · SEED 1201939752) ครบทั้งเว็บ Next.js + PostgreSQL Outbox + Dispatcher + โหมดจำลอง (NGINX least_conn :8080 → mock-ai-0/mock-ai-1) ที่พอร์ต 3430 ตาม /workspace/hw56a/docs/DESIGN.md และชุด AI: เทรน YOLO11s นับ RBC/WBC/Platelets, GPU Serving FastAPI Micro-batching (GPU0 8101-8104 · GPU1 8201-8204) + NGINX c1/c2/c3, สคริปต์วัดชุดลับ/Loadgen/Failover และ Live Training Dashboard\nคุณรับผิดชอบบล็อก B08 (1 ใน 12 บล็อก): หน้าเว็บทุกหน้า พร้อม data-testid · data-* และ build-stamp\nรายละเอียดงาน: อ่าน /workspace/hw56a/docs/DESIGN.md หัวข้อ 4 และ 7 · USER-STORIES.md เพื่อดูมุมผู้ใช้ (staff · reviewer · admin) · ใช้ route จาก B07 อย่างเดียว ห้ามแก้ไฟล์ใต้ web/app/api · ข้อความหน้าเว็บเป็นภาษาไทย\nไฟล์ผลที่ต้องเขียน: /workspace/plans/bloodcount/app/web/app/results/page.tsx (โฟลเดอร์ทำงานร่วมของทีม = /workspace/plans/bloodcount/app)\nเกณฑ์เสร็จ (ต้องตรวจได้): มีหน้า login · submit · results · report · telemetry · admin ใช้ data-testid และ data-* ครบทุกตัวในรายการของ DESIGN.md หัวข้อ 7 ส่วนที่ 4 และ HOMEWORK-README.md · ทุกหน้ามี build-stamp แสดง STUDENT_TAG · โลโก้จาก web/public/logo.png · npm run build ผ่าน\nไฟล์ของบล็อกก่อนหน้าที่ต้องอ่านก่อนเริ่ม (อ่านเองจากไฟล์ ไม่ต้องให้ใครส่งเนื้อหามา):\n- /workspace/plans/bloodcount/app/web/public/logo.png (ผลของ B02: โลโก้ BloodCount (PNG))\n- /workspace/plans/bloodcount/app/web/app/api/submit/route.ts (ผลของ B07: API routes ทั้งหมด (login · submit · results · override · report · telemetry · test API))\nห้ามแก้หรือลบไฟล์ของบล็อกอื่น เขียนเฉพาะ web/app/results/page.tsx\nห้ามทำงานนอกโฟลเดอร์ app/ ของแผนนี้\nเมื่อเสร็จ ตอบสั้น ๆ 1–2 บรรทัดว่าเขียนไฟล์อะไร (path) และผ่านเกณฑ์เสร็จหรือไม่",
+   "account": "yolo",
+   "type": "task",
+   "board": true
+  },
+  {
+   "id": "B12",
+   "depends_on": [
+    "B06",
+    "B08",
+    "B11"
+   ],
+   "difficulty": 2,
+   "cwd": "/workspace/plans/bloodcount/app",
+   "timeout": 1800,
+   "prompt": "เป้าหมายรวมของโปรเจกต์: สร้างระบบ BloodCount (โจทย์ 9 · แทร็ก A · ผู้สอบ 56 · ป้ายเครื่อง hw-56a-3725t0 · SEED 1201939752) ครบทั้งเว็บ Next.js + PostgreSQL Outbox + Dispatcher + โหมดจำลอง (NGINX least_conn :8080 → mock-ai-0/mock-ai-1) ที่พอร์ต 3430 ตาม /workspace/hw56a/docs/DESIGN.md และชุด AI: เทรน YOLO11s นับ RBC/WBC/Platelets, GPU Serving FastAPI Micro-batching (GPU0 8101-8104 · GPU1 8201-8204) + NGINX c1/c2/c3, สคริปต์วัดชุดลับ/Loadgen/Failover และ Live Training Dashboard\nคุณรับผิดชอบบล็อก B12 (1 ใน 12 บล็อก): รวมระบบ ตรวจ build และ unit test ทั้งหมด เขียน TEST.md\nรายละเอียดงาน: บล็อกรวม (exclusive) แก้ไฟล์ของทุกบล็อกได้เพื่อให้ build ผ่าน · ห้ามเปลี่ยนค่าขอบของกติกาใน web/lib/rules.ts · ถ้ารัน docker compose ได้ในเครื่องนี้ให้ลอง smoke test ด้วย ถ้าไม่ได้ให้เขียนไว้ใน TEST.md\nไฟล์ผลที่ต้องเขียน: /workspace/plans/bloodcount/app/TEST.md (โฟลเดอร์ทำงานร่วมของทีม = /workspace/plans/bloodcount/app)\nเกณฑ์เสร็จ (ต้องตรวจได้): cd web && npm install && npx tsc --noEmit && npx vitest run && npm run build ผ่าน · python -m py_compile ผ่านทุกไฟล์ใต้ ai/ และ mock-ai/ · TEST.md บอกคำสั่งที่รันและผลจริง รายการที่แก้ และสิ่งที่ยังไม่ได้ทดสอบ\nไฟล์ของบล็อกก่อนหน้าที่ต้องอ่านก่อนเริ่ม (อ่านเองจากไฟล์ ไม่ต้องให้ใครส่งเนื้อหามา):\n- /workspace/plans/bloodcount/app/web/lib/dispatcher.ts (ผลของ B06: Outbox Dispatcher (G3 ชุดด่วน · G4 4:1 · G5 ลองซ้ำ 3 ครั้ง · G6 เพดาน 200) และ telemetry)\n- /workspace/plans/bloodcount/app/web/app/results/page.tsx (ผลของ B08: หน้าเว็บทุกหน้า พร้อม data-testid · data-* และ build-stamp)\n- /workspace/plans/bloodcount/app/ai/loadgen/loadgen.py (ผลของ B11: สคริปต์วัดชุดลับ · Loadgen · Failover และ Live Training Dashboard)\nบล็อกนี้เป็นบล็อกรวมระบบ/ทดสอบสุดท้าย (รันคนเดียว) แก้ไฟล์ของบล็อกอื่นได้เท่าที่จำเป็นเพื่อรวมและทดสอบ\nห้ามทำงานนอกโฟลเดอร์ app/ ของแผนนี้\nเมื่อเสร็จ ตอบสั้น ๆ 1–2 บรรทัดว่าเขียนไฟล์อะไร (path) และผ่านเกณฑ์เสร็จหรือไม่",
+   "account": "yolo",
+   "type": "task",
+   "board": true
+  }
+ ]
+}

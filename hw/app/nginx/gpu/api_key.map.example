@@ -1,0 +1,2 @@
+# คัดลอกเป็น /etc/nginx/api_key.map (ไม่ commit) หรือให้ start_c*.sh สร้างจาก AI_API_KEY
+"Bearer <AI_API_KEY>" 1;

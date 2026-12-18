@@ -1,0 +1,3 @@
+- 2026-12-18 14:04:18 B10: อ่าน DESIGN §5 + README Serving แล้ว · กำลังเขียน ai/serve/server.py, start_c{1,2,3}.sh, nginx/gpu/*
+- 2026-12-18 16:00:03 B10: server.py + nginx/gpu/* มีแล้ว · เขียน common.sh start_c{1,2,3}.sh stop.sh (ไฟล์ว่าง)
+- 2026-12-18 16:00:28 B10: เสร็จ · bash -n + py_compile ผ่าน · smoke test (fake model) 401/400/200 + micro-batch [8,8] ผ่าน

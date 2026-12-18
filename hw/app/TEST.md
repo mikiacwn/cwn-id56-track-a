@@ -1,0 +1,31 @@
+# TEST.md · B12 รวมระบบและทดสอบ (hw-56a-3725t0)
+
+## คำสั่งที่รันและผลจริง
+| คำสั่ง | ผล |
+|---|---|
+| `cd web && npm install` | ผ่าน (esbuild postinstall ถูกบล็อกโดย allowScripts แต่ vitest ใช้งานได้) |
+| `npx tsc --noEmit` | ผ่าน ไม่มี error |
+| `npx vitest run` | ผ่าน 2 ไฟล์ 85 เทส (rules 62 · dispatcher 23) · `BUG_MODE=1` ก็ผ่าน 85/85 |
+| `DATABASE_URL=... npm run build` | ผ่าน (Next 14.2.15) 14 เส้นทาง + middleware |
+| `python3 -m py_compile` ทุก `*.py` ใต้ `ai/` และ `mock-ai/` | ผ่าน · `bash -n ai/serve/*.sh` ผ่าน |
+| `docker compose up -d --build` (docker ใช้ได้ในเครื่องนี้) | ขึ้นครบ 5 service · `/api/health` ตอบ 200 `{"status":"ok"}` |
+
+## Smoke test บน docker compose (โหมดจำลอง)
+- login staff1 → ส่ง 5 ไฟล์ผ่าน `/api/submit` → ได้ 201 · ผลสุดท้าย: `r12_w1_p1`=OK seq1 · `r11_w3_p1`=ALERT · `r3_w0_p0_x`=ALERT · `fail2_*`=OK (attempts 3) · `poison_*`=ERROR (attempts 3) · upstream สลับ 8101/8201
+- ไฟล์ที่ไม่ใช่ JPG/PNG → 400 (G2) · `/api/test/reset` ไม่มี key → 403 · มี key → 200 · `/api/results` ไม่ login → 401
+- reviewer1 ดึง CSV ได้หัว `date,unit,total,ok,warn,alert,invalid,error,ok_rate` · admin1 ดึง `/api/telemetry` ได้ · `localhost:8080` ผ่าน NGINX ได้ header `X-Request-Id` / `X-Upstream` และมี `logs/nginx_access.log`
+
+## รายการที่แก้/เพิ่มเพื่อให้รวมกันได้ (ไม่แตะค่าใน `web/lib/rules.ts`)
+- เพิ่ม `web/package.json` · `tsconfig.json` (target ES2020) · `next.config.mjs` · `vitest.config.ts` · `web/Dockerfile` · `.dockerignore`
+- เพิ่ม `instrumentation.ts` (เริ่ม Dispatcher) · `middleware.ts` · `lib/session.ts` · `lib/report.ts` · `components/Shell.tsx`
+- เพิ่มหน้า `/login` `/submit` `/report` `/telemetry` `/` และ API `login` `logout` `health` `results` `report` (+CSV) `telemetry` `test/reset` `test/dispatcher`
+- เพิ่ม `mock-ai/` (server.py stdlib + Dockerfile) · `nginx/Dockerfile` · `.env.example` · `logs/`
+- แก้ `nginx/nginx.conf` พอร์ต mock `8000` → `8101` / `8201` ให้ตรง docker-compose
+- แก้ `docker-compose.yml`: ส่ง `AI_API_KEY` `AI_MODE` `STUDENT_TAG` `UPLOAD_DIR` ให้ web · mount schema.sql/seed.sql เข้า `db` · volume `uploads`
+
+## สิ่งที่ยังไม่ได้ทดสอบ / ยังไม่มี
+- ยังไม่ได้เขียน `ai/loadgen/failover.py` · `ai/eval/eval_hidden.py` · `dashboard/` (Live Training Dashboard) — ไม่อยู่ในไฟล์ที่ B11 ส่งมา และไม่ใช่เกณฑ์ของ B12
+- NGINX โหมดจำลองยังไม่ตรวจ Bearer key (ไม่มี `api_key.map`) ทำให้ไม่ตอบ 401 ตามข้อ 5.2 · โหมด GPU (`nginx/gpu`) ตรวจได้
+- ไม่ได้ทดสอบ UI ด้วยเบราว์เซอร์ (ปุ่ม override, `/submit` ฝั่ง client, หน้า `/report`) · ไม่ได้ทดสอบ G4 4:1, G6 429, Failover (หยุด mock-ai ตัวเดียว) และ ≥300 แถวบน `/results` ใน compose
+- ไม่ได้ทดสอบ `BUG_MODE=1` บน compose · ฝั่ง GPU (`ai/serve`, `ai/train`) ตรวจแค่ py_compile เพราะไม่มี GPU/โมเดล
+- `.env` ถูกสร้างจาก `.env.example` เพื่อรัน compose (ค่า dev ไม่มี secret จริง)

@@ -50,7 +50,12 @@ export const ADVISORY_LOCK_KEY = 56;
 export const LEASE_MS = ATTEMPT_TIMEOUT_MS + 15_000;
 export const PAUSED_POLL_MS = 100; // §6.3 step 1
 export const IDLE_POLL_MS = 200;
-export const RETRY_DELAY_MS = 100;
+/** เวลารอก่อนส่งซ้ำ (G5): หลังครั้งที่ 1 ล้มรอ 2 วินาที · หลังครั้งที่ 2 รอ 4 วินาที
+ *  นานกว่า fail_timeout 5s ของ NGINX เพื่อให้ upstream ที่เพิ่งกลับมาถูกลองใหม่ก่อนครั้งสุดท้าย */
+export const RETRY_BACKOFF_MS = [2_000, 4_000] as const;
+export function retryDelayMs(failedAttempt: number): number {
+  return RETRY_BACKOFF_MS[Math.min(Math.max(failedAttempt, 1), RETRY_BACKOFF_MS.length) - 1];
+}
 /** §6.5: an upstream with no answer for 30 s while another has one is `down`. */
 export const UPSTREAM_SILENT_MS = 30_000;
 export const DEFAULT_WORKERS = 4;
@@ -517,7 +522,13 @@ export function parseUpstreams(header: string | null | undefined): string[] {
   return header
     .split(/\s*,\s*|\s+:\s+/)
     .map((s) => s.trim())
-    .filter((s) => s && s !== '-');
+    .filter((s) => /^[^\s:,]+:\d+$/.test(s)); // เฉพาะ host:port · ตัดชื่อกลุ่ม upstream (เช่น "bloodcount" เมื่อล่มทั้งกลุ่ม) และ "-"
+}
+
+/** upstream ที่ตอบจริง = ที่อยู่สุดท้ายใน $upstream_addr (ใช้เป็น data-upstream) · ไม่มีที่อยู่ที่ถูกต้อง → null */
+export function answeredUpstream(header: string | null | undefined): string | null {
+  const a = parseUpstreams(header);
+  return a.length ? a[a.length - 1] : null;
 }
 
 export interface UpstreamEvent {
@@ -567,7 +578,7 @@ async function finishOk(pool: DbPool, job: Job, r: AttemptResult): Promise<boole
           SET status = $3, original_status = $3, rbc = $4, wbc = $5, plt = $6, raw = $7::jsonb,
               upstream = $8, request_id = $9, finished_at = now(), lease_until = NULL
         WHERE id = $1 AND status = 'PROCESSING' AND attempts = $2`,
-      [job.id, job.attempt, status, v.answer.rbc, v.answer.wbc, v.answer.plt, JSON.stringify(v.raw), r.upstream, r.requestId],
+      [job.id, job.attempt, status, v.answer.rbc, v.answer.wbc, v.answer.plt, JSON.stringify(v.raw), answeredUpstream(r.upstream), r.requestId],
     );
     if (u.rowCount) await syncOutbox(c, job.id, 'DONE', job.attempt);
     return !!u.rowCount;
@@ -589,7 +600,7 @@ async function finishFail(pool: DbPool, job: Job, r: AttemptResult): Promise<Job
                 upstream = coalesce($4, upstream), request_id = coalesce($5, request_id),
                 finished_at = now(), lease_until = NULL
           WHERE id = $1 AND status = 'PROCESSING' AND attempts = $2`,
-        [job.id, job.attempt, err, r.upstream, r.requestId],
+        [job.id, job.attempt, err, answeredUpstream(r.upstream), r.requestId],
       );
       if (u.rowCount) await syncOutbox(c, job.id, 'FAILED', job.attempt);
       return null;
@@ -601,7 +612,7 @@ async function finishFail(pool: DbPool, job: Job, r: AttemptResult): Promise<Job
               lease_until = now() + ($6::int * interval '1 millisecond')
         WHERE id = $1 AND status = 'PROCESSING' AND attempts = $2
         RETURNING id, filename, file_path, urgent, seq, attempts`,
-      [job.id, job.attempt, err, r.upstream, r.requestId, LEASE_MS],
+      [job.id, job.attempt, err, answeredUpstream(r.upstream), r.requestId, LEASE_MS],
     );
     if (!u.rowCount) return null;
     await syncOutbox(c, job.id, 'CLAIMED', Number(u.rows[0].attempts));
@@ -625,8 +636,8 @@ export async function processJob(pool: DbPool, first: Job, fetchImpl: typeof fet
     log(`item ${job.id} seq ${job.seq} attempt ${job.attempt} failed: ${r.error}`);
     const next = await finishFail(pool, job, r);
     if (!next) return job.attempt >= MAX_ATTEMPTS ? 'ERROR' : null;
+    await sleep(retryDelayMs(job.attempt));
     job = next;
-    await sleep(RETRY_DELAY_MS);
   }
   return null;
 }

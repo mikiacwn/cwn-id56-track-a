@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import { Shell } from '../../components/Shell';
 import { currentUser } from '../../lib/session';
 import { loadReport, todayBangkok, isDate } from '../../lib/report';
+import DateInput from './DateInput';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export default async function ReportPage({ searchParams }: { searchParams?: Promise<{ date?: string }> | { date?: string } }) {
@@ -13,7 +14,7 @@ export default async function ReportPage({ searchParams }: { searchParams?: Prom
   return (
     <Shell user={u} title="รายงานรายวัน">
       <form method="get" style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
-        <input data-testid="report-date" type="date" name="date" defaultValue={date} />
+        <DateInput date={date} />
         <button type="submit">ดูรายงาน</button>
         <a data-testid="report-export-csv" href={`/api/report?format=csv&date=${date}`} download>ดาวน์โหลด CSV</a>
       </form>

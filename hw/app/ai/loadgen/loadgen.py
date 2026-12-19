@@ -102,6 +102,24 @@ class Item:
     data: bytes
 
 
+SEED = 1201939752          # = int(sha256(NONCE)[:8], 16) ของแทร็ก A ข้อ 9
+NONCE_RE = r"^[a-z0-9]{12}$"
+
+
+def check_nonce(nonce: str, tag: str = TAG, seed: int = SEED) -> str:
+    """กัน nonce ผิดข้อ: ต้องเป็น a-z0-9 12 ตัว · sha256(nonce)[:8] = SEED · 6 ตัวแรก = ท้ายป้ายเครื่อง"""
+    import re
+    nonce = (nonce or "").strip()
+    if not re.match(NONCE_RE, nonce):
+        raise SystemExit("NONCE ต้องเป็น a-z0-9 12 ตัว (ตั้ง HW_NONCE หรือ --nonce)")
+    got = int(hashlib.sha256(nonce.encode()).hexdigest()[:8], 16)
+    if got != seed:
+        raise SystemExit(f"NONCE นี้ให้ SEED {got} ไม่ใช่ {seed} ของข้อนี้")
+    if tag.rsplit("-", 1)[-1] != nonce[:6]:
+        raise SystemExit(f"NONCE[:6] {nonce[:6]!r} ไม่ตรงป้ายเครื่อง {tag!r}")
+    return nonce
+
+
 def order_ids(ids: Iterable[str], nonce: str) -> list[str]:
     """HOMEWORK-README "ค่าที่ได้จาก nonce": ORDER = sorted by sha256(f"{NONCE}:{id}")."""
     return sorted(ids, key=lambda i: hashlib.sha256(f"{nonce}:{i}".encode()).hexdigest())
@@ -477,6 +495,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--no-verify", action="store_true", help="skip the sha256 check against manifest.csv")
     ap.add_argument("--no-stop-rule", action="store_true", help="run every level (debug only)")
     ap.add_argument("--summarize-only", action="store_true", help="only recompute summary.json from --raw")
+    ap.add_argument("--allow-foreign-nonce", action="store_true",
+                    help="ซ้อมด้วย nonce ปลอม (ห้ามใช้บนเครื่องที่เช่า)")
     a = ap.parse_args(argv)
 
     if a.summarize_only:
@@ -488,6 +508,8 @@ def main(argv: list[str] | None = None) -> int:
         ap.error("--config is required (c1 · c2 · c3)")
     if not a.nonce:
         ap.error("--nonce or HW_NONCE is required (ORDER comes from the nonce)")
+    if not a.allow_foreign_nonce:
+        check_nonce(a.nonce)
     if not a.api_key:
         ap.error("--api-key or AI_API_KEY is required")
     if urlsplit(a.url).hostname not in ("127.0.0.1", "localhost"):

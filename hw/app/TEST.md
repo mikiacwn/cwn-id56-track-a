@@ -29,3 +29,14 @@
 - ไม่ได้ทดสอบ UI ด้วยเบราว์เซอร์ (ปุ่ม override, `/submit` ฝั่ง client, หน้า `/report`) · ไม่ได้ทดสอบ G4 4:1, G6 429, Failover (หยุด mock-ai ตัวเดียว) และ ≥300 แถวบน `/results` ใน compose
 - ไม่ได้ทดสอบ `BUG_MODE=1` บน compose · ฝั่ง GPU (`ai/serve`, `ai/train`) ตรวจแค่ py_compile เพราะไม่มี GPU/โมเดล
 - `.env` ถูกสร้างจาก `.env.example` เพื่อรัน compose (ค่า dev ไม่มี secret จริง)
+
+## บันทึกเพิ่ม 2026-12-19 (เตรียมวันเช่า · ตรวจย้อนหลัง)
+
+- **แก้ความคลาดเคลื่อน:** `plan/REPORT.md` แถว B11 แสดง "ok ✅" แต่ไฟล์ที่ B11 ส่งมามีแค่ `ai/loadgen/loadgen.py` · `ai/eval/eval_hidden.py` · `ai/loadgen/failover.py` · `dashboard/` ยังไม่มี (ตามที่หัวข้อด้านบนบันทึกไว้) · ตอนนี้เขียนแล้วที่:
+  - `ai/eval/eval_hidden.py` (ORDER จาก nonce · 4 พร้อมกัน · ผ่าน 127.0.0.1:8080 เท่านั้น · ไม่ส่งซ้ำ · preflight ก่อนส่งภาพลับ · `--dry-run`)
+  - `ai/loadgen/failover.py` (N_f · kill -9 กลุ่ม 82xx ที่วินาที 30 · กติกา 3 ช่วง · `--self-test`)
+  - `dashboard/` (พอร์ตจาก track B · `--demo` · `capture.py --once --no-upload`) · `dashboard/vast_backcheck.py`
+  - `tools/` : `check_results.py` (K7–K11 ออฟไลน์ · `--self-test`) · `make_e2e.py` · `web_feeder.py` · `vast_json.py` · `fill_reports.py`
+  - `ai/train/select_checkpoint.py` (ย้ายการเลือก conf_threshold จากช่วง train ไปช่วง eval) · `ai/serve/fake_predictor.py` (`HW_FAKE_MODEL=1` ใช้ซ้อมเท่านั้น)
+- ซ้อมใน container Linux (`python:3.12-slim` + nginx) ด้วย `start_c1/2/3.sh` จริง · NGINX conf จริง · kill -9 จริง และกับ stack mock `hw56a` · คำสั่งวันเช่าอยู่ที่ `hw/RUNBOOK.md`
+- ยังไม่ได้ทดสอบบน GPU จริง (HALF · util · เวลาเทรน) และ recorder.py ทั้งวงจร

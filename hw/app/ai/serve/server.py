@@ -46,6 +46,7 @@ from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
 log = logging.getLogger("bloodcount.serve")
+FAKE = os.environ.get("HW_FAKE_MODEL", "").strip() == "1"   # ซ้อมบนเครื่องเรา (ai/serve/fake_predictor.py)
 
 
 # ---------------------------------------------------------------- configuration
@@ -354,7 +355,18 @@ def create_app(settings: Settings | None = None, predictor: Predictor | None = N
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        pred = predictor or Predictor(s)
+        if predictor is None and FAKE:
+            from fake_predictor import FakePredictor  # ซ้อมบน CPU เท่านั้น (HW_FAKE_MODEL=1)
+            try:
+                import torch  # noqa: WPS433
+                if torch.cuda.is_available():
+                    raise RuntimeError("HW_FAKE_MODEL=1 ใช้ได้เฉพาะเครื่องที่ไม่มี GPU (ซ้อม) · ห้ามใช้บนเครื่องเช่า")
+            except ImportError:
+                pass
+            log.warning("HW_FAKE_MODEL=1 · ตัวทำนายปลอม · ห้ามใช้วัดผลจริง")
+            pred = FakePredictor(s)
+        else:
+            pred = predictor or Predictor(s)
         if pred.model is None and predictor is None:
             await run_in_threadpool(pred.load)
         if s.warmup:
@@ -398,6 +410,8 @@ def create_app(settings: Settings | None = None, predictor: Predictor | None = N
             "status": "ok",
             "server": s.server_name,
             "model": os.path.basename(s.model_path),
+            "fake": FAKE,
+            "half": s.half,
             "max_batch": s.max_batch,
             "batch_wait_ms": s.batch_wait_ms,
             "imgsz": s.imgsz,
@@ -435,6 +449,8 @@ def create_app(settings: Settings | None = None, predictor: Predictor | None = N
         boxes = res["boxes"]
         return {
             "server": s.server_name,
+            "model": os.path.basename(s.model_path),
+            "fake": FAKE,
             "batch_size": res["batch_size"],
             "queue_ms": res["queue_ms"],
             "model_ms": res["model_ms"],
@@ -469,7 +485,9 @@ def main() -> None:
 
     uvicorn.run(create_app(s), host=s.host, port=s.port, workers=1,
                 log_level=os.environ.get("UVICORN_LOG_LEVEL", "warning"),
-                access_log=False, timeout_keep_alive=75)
+                access_log=False, timeout_keep_alive=75,
+                # NGINX เก็บ keepalive connection ไว้ → ถ้าไม่จำกัด uvicorn รอจนถูก kill -9 (10 วินาทีต่อพอร์ตใน stop_port)
+                timeout_graceful_shutdown=3)
 
 
 if __name__ == "__main__":

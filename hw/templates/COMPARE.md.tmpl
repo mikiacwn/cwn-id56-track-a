@@ -1,0 +1,46 @@
+# COMPARE · Baseline เทียบโมเดลที่เทรน ({{tag}})
+
+> สร้างจาก `hw/templates/COMPARE.md.tmpl` ด้วย `hw/app/tools/fill_reports.py compare` · ตัวเลขทุกค่าคำนวณซ้ำจากไฟล์ดิบ
+> ส่วนที่เขียน `<!-- เขียนเอง -->` ต้องเขียนเองหลังดูภาพ/กราฟ
+
+## 1. ค่าบน Validation Set ({{val_n}} ภาพ · conf_threshold {{conf}} · imgsz {{imgsz}})
+
+ที่มา: `results/train/val_predictions.jsonl` (คำนวณซ้ำด้วยสูตรข้อ 6 ของไฟล์โจทย์ · ทศนิยม 1 ตำแหน่งแบบครึ่งขึ้น)
+
+| ตัวชี้วัด | Baseline (`baseline.pt` · จบ epoch 3) | โมเดลที่เทรน (`best.pt`) | ต่าง |
+|---|---|---|---|
+{{val_table}}
+
+checkpoint ที่เลือก: {{selected_from}} · เลือก conf_threshold จาก Validation Set เท่านั้น ({{selection}})
+
+## 2. ชุดวัดผลลับ ({{hidden_n}} ภาพ · ผ่าน NGINX :8080 · ORDER จาก nonce)
+
+| ไฟล์ | บรรทัด | error | upstream กลุ่ม GPU0 / GPU1 |
+|---|---|---|---|
+{{hidden_table}}
+
+การกระจายสถานะที่โมเดลตอบ (ไม่มีเฉลย · ใช้ดูภาพรวม):
+
+| สถานะ | Baseline | โมเดลที่เทรน |
+|---|---|---|
+{{status_table}}
+
+## 3. รายการที่คิดว่าโมเดลที่เทรนตอบผิด (M4b · 3–10 id)
+
+ผู้สมัครจากเกณฑ์อัตโนมัติ (ต้องเปิดภาพดูทีละ id ก่อน แล้วลบรายการที่ไม่ผิดออก · เก็บเฉพาะที่มั่นใจ):
+
+| id | answer (rbc / wbc / plt) | สถานะ | เหตุที่สงสัย | สาเหตุหลังดูภาพ |
+|---|---|---|---|---|
+{{suspects}}
+
+จัดกลุ่มตามสาเหตุ: <!-- เขียนเอง: เช่น เกล็ดเลือดซ้อนกับเม็ดเลือดแดง · WBC ขอบภาพ · ภาพเบลอ -->
+
+## 4. Overfitting
+
+| ค่า | epoch แรก | epoch ที่ดีที่สุด (val mAP50) | epoch สุดท้าย |
+|---|---|---|---|
+{{fit_table}}
+
+train_loss (เฉลี่ย 1 epoch) ลดจาก {{tl_first}} เหลือ {{tl_last}} · val_loss ต่ำสุด {{vl_min}} ที่ epoch {{vl_min_ep}} แล้วเป็น {{vl_last}} ที่ epoch สุดท้าย
+
+ข้อสรุป: <!-- เขียนเอง: ถ้า val_loss เพิ่มขึ้นขณะที่ train_loss ยังลด = มีสัญญาณ overfitting · อ้างตัวเลขด้านบน -->

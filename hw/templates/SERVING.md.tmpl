@@ -1,0 +1,34 @@
+# SERVING · ผลวัดความจุและ Failover ({{tag}})
+
+> สร้างจาก `hw/templates/SERVING.md.tmpl` ด้วย `hw/app/tools/fill_reports.py serving` · ตัวเลขมาจาก `summary.json`
+> (ซึ่ง `tools/check_results.py` คำนวณซ้ำจาก `loadgen_raw.jsonl` แล้วตรงกัน) · SLO: p95 ≤ {{slo_p95}} ms และ error < {{slo_err}}%
+
+## 1. ความจุ 3 แบบ
+
+| แบบ | ค่าที่ตั้งจริง | ความจุ (N สูงสุดที่ผ่าน SLO) |
+|---|---|---|
+| c1 | 1 process บน GPU 0 · `MAX_BATCH=1` | **{{cap_c1}}** |
+| c2 | 1 process บน GPU 0 · `MAX_BATCH={{c2_max_batch}}` · รอ {{batch_wait}} ms | **{{cap_c2}}** |
+| c3 | 4 process ต่อ GPU × 2 GPU (8101–8104 · 8201–8204) · `MAX_BATCH={{c3_max_batch}}` · NGINX `least_conn` · `max_fails=1 fail_timeout=10s` | **{{cap_c3}}** |
+
+อัตราส่วน: c2 ÷ c1 = **{{r21}}** · c3 ÷ c2 = **{{r32}}**
+
+## 2. ทุกขั้นที่วัด (รอบแรกของแต่ละขั้น)
+
+| แบบ | N | requests | error % | throughput (req/s) | p95 (ms) | ผ่าน |
+|---|---|---|---|---|---|---|
+{{levels_table}}
+
+## 3. Failover (แบบที่ 3 · N_f = {{fo_n}} ผู้ใช้ · 90 วินาที)
+
+| ช่วง (วินาที) | [0, 30) | [30, 40) | [40, 90) | ผ่าน |
+|---|---|---|---|---|
+| error | {{fo_e1}} | {{fo_e2}} | {{fo_e3}} | {{fo_pass}} |
+
+หยุดกลุ่ม GPU 1 ที่ {{fo_stop}} (วินาทีที่ {{fo_off}}) · เปิดกลับ {{fo_restart}} · upstream ที่หยุด {{fo_ups}}
+
+## 4. คอขวด
+
+ตัวเลขอ้างอิง: c3 ขั้นสุดท้ายที่ผ่าน N={{cap_c3}} p95 {{c3_p95_pass}} ms · ขั้นถัดไป N={{c3_next_n}} p95 {{c3_p95_next}} ms error {{c3_err_next}}% · throughput สูงสุด {{c3_tput_max}} req/s
+
+ข้อสรุป: <!-- เขียนเอง: อ้าง ≥ 2 ตัวเลขจาก summary.json หรือ heartbeat (GPU util · mem) ว่าคอขวดอยู่ที่ GPU · CPU decode · NGINX หรือคิวของ micro-batch -->

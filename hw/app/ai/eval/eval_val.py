@@ -7,9 +7,16 @@
 - ไฟล์นี้เป็นไลบรารีให้ ai/train/train.py ใช้เลือก conf_threshold ด้วย (ฟังก์ชันชุดเดียวกัน)
 
 ตัวอย่าง:
+- ค่าเริ่ม --mode http: ส่งภาพ validation ผ่าน NGINX :8080 ทีละ 1 คำขอ (4 พร้อมกัน) แบบเดียวกับชุดวัดผลลับ
+  → request_id / x_upstream / status มาจาก header จริง · ต้องเสิร์ฟโมเดลของรอบนั้นอยู่ (preflight ตรวจให้)
+  รันทีละรุ่นได้: บรรทัดของรุ่นอื่นในไฟล์เดิมถูกเก็บไว้
+- --mode local (สำรอง ไม่ผ่าน NGINX): request_id · x_upstream · status เป็น null (ไม่สร้างค่าปลอม)
+
+ตัวอย่าง:
   python ai/eval/eval_val.py --dry-run                      # ทดสอบกติกา/สูตรกับตารางค่าขอบ ไม่ต้องมี GPU
-  python ai/eval/eval_val.py                                # local: โหลด baseline.pt + best.pt ด้วย Ultralytics
-  python ai/eval/eval_val.py --mode http --url http://127.0.0.1:8080/v1/count --models trained
+  MODEL_PATH=.../baseline.pt ai/serve/start_c3.sh && python ai/eval/eval_val.py --models baseline
+  MODEL_PATH=.../best.pt     ai/serve/start_c3.sh && python ai/eval/eval_val.py --models trained
+  python ai/eval/eval_val.py --mode local                   # สำรอง: โหลด baseline.pt + best.pt ด้วย Ultralytics
 """
 from __future__ import annotations
 
@@ -201,14 +208,20 @@ def boxes_from_result(res, min_conf: float = RAW_MIN_CONF) -> list[dict]:
 
 
 def predict_local(weights: Path, images: list[Path], imgsz: int, device: str = "0",
-                  batch: int = 16) -> dict[str, list[dict]]:
+                  batch: int = 16, half: bool = False) -> dict[str, list[dict]]:
+    """half ต้องตรงกับ HALF ของ ai/serve/server.py (ค่าเริ่ม 1) เมื่อใช้เลือก conf_threshold"""
     from ultralytics import YOLO
     model = YOLO(str(weights))
+    try:
+        import torch
+        half = bool(half and torch.cuda.is_available() and str(device) != "cpu")
+    except ImportError:
+        half = False
     preds: dict[str, list[dict]] = {}
     for i in range(0, len(images), batch):
         chunk = images[i:i + batch]
         results = model.predict([str(p) for p in chunk], imgsz=imgsz, conf=RAW_MIN_CONF, iou=0.7,
-                                max_det=300, device=device, verbose=False)
+                                max_det=300, device=device, half=half, verbose=False)
         for p, res in zip(chunk, results):
             preds[p.stem] = boxes_from_result(res)
     return preds
@@ -216,39 +229,6 @@ def predict_local(weights: Path, images: list[Path], imgsz: int, device: str = "
 
 def now_iso() -> str:
     return dt.datetime.now(dt.timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
-
-
-def _http_one(url: str, key: str, img: Path, conf_threshold: float) -> dict:
-    import requests
-    rec = {"request_id": None, "x_upstream": None, "status": 0, "raw": None, "answer": None, "error": None}
-    rec["t_send"] = now_iso()
-    try:
-        with open(img, "rb") as f:
-            r = requests.post(url, headers={"Authorization": f"Bearer {key}", "X-Attempt": "1",
-                                            "X-Item-Id": str(uuid.uuid4())},
-                              files={"file": (img.name, f, "image/jpeg")}, timeout=60)
-        rec["t_recv"] = now_iso()
-        rec["status"] = r.status_code
-        rec["request_id"] = r.headers.get("X-Request-Id")
-        rec["x_upstream"] = r.headers.get("X-Upstream")
-        if r.status_code != 200:
-            rec["error"] = f"http {r.status_code}"
-            return rec
-        body = r.json()
-        raw = body["raw"]
-        rec["raw"] = raw
-        if _thr_key(float(raw["conf_threshold"])) != _thr_key(conf_threshold):
-            rec["error"] = f"conf_threshold mismatch {raw['conf_threshold']} != {conf_threshold}"
-            return rec
-        ans = count_answer(raw["boxes"], conf_threshold)
-        if body.get("answer") != ans:
-            rec["error"] = "answer does not match raw"
-            return rec
-        rec["answer"] = ans
-    except Exception as e:  # noqa: BLE001 — นับเป็นตอบผิด ไม่ตัดทิ้ง ไม่ส่งซ้ำ
-        rec["t_recv"] = rec.get("t_recv") or now_iso()
-        rec["error"] = f"{type(e).__name__}: {e}"
-    return rec
 
 
 # ---------------------------------------------------------------- self-test (--dry-run)
@@ -285,7 +265,10 @@ def main() -> int:
     ap.add_argument("--config", type=Path, default=None, help="train-config.json (ค่าเริ่ม <results>/train-config.json)")
     ap.add_argument("--weights-dir", type=Path, default=None, help="โฟลเดอร์ baseline.pt/best.pt (ค่าเริ่ม <results>/weights)")
     ap.add_argument("--models", default="baseline,trained")
-    ap.add_argument("--mode", choices=("local", "http"), default="local")
+    ap.add_argument("--mode", choices=("local", "http"), default="http")
+    ap.add_argument("--half", type=int, default=int(os.environ.get("HALF", "1")), help="local: 1 = FP16 เหมือนตอนเสิร์ฟ")
+    ap.add_argument("--allow-fake", action="store_true", help="ซ้อมกับ HW_FAKE_MODEL=1 เท่านั้น")
+    ap.add_argument("--skip-preflight", action="store_true", help="ซ้อมกับ mock เท่านั้น")
     ap.add_argument("--url", default="http://127.0.0.1:8080/v1/count")
     ap.add_argument("--concurrency", type=int, default=4)
     ap.add_argument("--device", default="0")
@@ -314,37 +297,61 @@ def main() -> int:
     if len(imgs) != 73:
         print(f"[warn] validation มี {len(imgs)} ภาพ (โจทย์กำหนด 73)", file=sys.stderr)
 
-    summary = {"tag": TAG, "conf_threshold": thr, "imgsz": imgsz, "n": len(imgs), "models": {}}
+    summary = {"tag": TAG, "conf_threshold": thr, "imgsz": imgsz, "n": len(imgs), "mode": a.mode, "models": {}}
     out.parent.mkdir(parents=True, exist_ok=True)
-    with open(out, "w", encoding="utf-8") as f:
-        for model in models:
-            if a.mode == "local":
-                t0 = now_iso()
-                preds = predict_local(wdir / wfile[model], imgs, imgsz, a.device)
-                t1 = now_iso()
-                recs = {p.stem: {"request_id": uuid.uuid4().hex, "x_upstream": "local", "t_send": t0, "t_recv": t1,
-                                 "status": 200, "raw": {"boxes": preds[p.stem], "conf_threshold": thr, "imgsz": imgsz},
-                                 "answer": count_answer(preds[p.stem], thr), "error": None} for p in imgs}
-            else:
-                key = os.environ.get("AI_API_KEY", "")
-                with cf.ThreadPoolExecutor(a.concurrency) as ex:
-                    futs = {p.stem: ex.submit(_http_one, a.url, key, p, thr) for p in imgs}
-                    recs = {k: v.result() for k, v in futs.items()}
-            pairs = []
-            for p in imgs:
-                r = recs[p.stem]
-                line = {"tag": TAG, "id": p.stem, "model": model, "request_id": r["request_id"],
-                        "x_upstream": r["x_upstream"], "t_send": r["t_send"], "t_recv": r.get("t_recv"),
-                        "status": r["status"], "raw": r["raw"], "answer": r["answer"],
-                        "truth": truths[p.stem], "error": r["error"]}
-                f.write(json.dumps(line, ensure_ascii=False) + "\n")
-                pairs.append((r["answer"], truths[p.stem]))
-            summary["models"][model] = compute_metrics(pairs)
-            print(f"[{model}] {summary['models'][model]}")
+    keep = []                                       # บรรทัดของรุ่นที่ไม่ได้รันรอบนี้ (รันทีละรุ่นได้)
+    if out.exists():
+        for line in out.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                r = json.loads(line)
+                if r.get("model") not in models:
+                    keep.append(r)
+    new_lines = []
+    for model in models:
+        if a.mode == "local":
+            t0 = now_iso()
+            preds = predict_local(wdir / wfile[model], imgs, imgsz, a.device, half=bool(a.half))
+            t1 = now_iso()
+            # ไม่ผ่าน NGINX → ไม่มี request_id / x_upstream / HTTP status จริง จึงเป็น null (ไม่สร้างค่าปลอม)
+            recs = {p.stem: {"request_id": None, "x_upstream": None, "t_send": t0, "t_recv": t1,
+                             "status": None, "raw": {"boxes": preds[p.stem], "conf_threshold": thr, "imgsz": imgsz},
+                             "answer": count_answer(preds[p.stem], thr), "error": None} for p in imgs}
+        else:
+            import eval_hidden as eh                # import ตอนใช้ (eval_hidden import ไฟล์นี้)
+            import loadgen as lg
+            key = os.environ.get("AI_API_KEY", "")
+            if not a.skip_preflight:
+                eh.preflight(a.url, key, wfile[model], thr, imgsz, allow_fake=a.allow_fake)
+            items = [lg.Item(p.stem, p.name, "image/png" if p.suffix.lower() == ".png" else "image/jpeg",
+                             p.read_bytes()) for p in imgs]
+            with cf.ThreadPoolExecutor(a.concurrency) as ex:
+                futs = {it.id: ex.submit(eh.send_one, a.url, key, it, thr, imgsz) for it in items}
+                recs = {k: v.result() for k, v in futs.items()}
+        pairs = []
+        for p in imgs:
+            r = recs[p.stem]
+            line = {"tag": TAG, "id": p.stem, "model": model, "request_id": r["request_id"],
+                    "x_upstream": r["x_upstream"], "t_send": r["t_send"], "t_recv": r.get("t_recv"),
+                    "status": r["status"], "raw": r["raw"], "answer": r["answer"],
+                    "truth": truths[p.stem], "error": r["error"]}
+            new_lines.append(line)
+            pairs.append((r["answer"], truths[p.stem]))
+        summary["models"][model] = compute_metrics(pairs)
+        print(f"[{model}] {summary['models'][model]}")
+    order = {"baseline": 0, "trained": 1}
+    allrows = sorted(keep + new_lines, key=lambda r: (order.get(r["model"], 9), r["id"]))
+    tmp = out.with_suffix(".jsonl.tmp")
+    with open(tmp, "w", encoding="utf-8") as f:
+        for r in allrows:
+            f.write(json.dumps(r, ensure_ascii=False) + "\n")
+    os.replace(tmp, out)
+    for model in {r["model"] for r in keep}:        # สรุปของรุ่นเดิมจากไฟล์ (คำนวณซ้ำจาก answer/truth)
+        summary["models"][model] = compute_metrics([(r["answer"], r["truth"]) for r in keep if r["model"] == model])
     if {"baseline", "trained"} <= summary["models"].keys():
         summary["delta_status_agreement"] = r1(summary["models"]["trained"]["status_agreement"]
                                                - summary["models"]["baseline"]["status_agreement"])
         print(f"[delta] trained − baseline = {summary['delta_status_agreement']} (เกณฑ์ ≥ 5.0)")
+    # val-metrics.json อยู่นอก results/ ได้ แต่เก็บข้าง val_predictions เพื่อให้ COMPARE.md อ้างได้ (คำนวณซ้ำได้จากไฟล์ดิบ)
     (out.parent / "val-metrics.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2))
     return 0
 

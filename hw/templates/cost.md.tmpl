@@ -1,0 +1,11 @@
+# cost · ค่าเช่า GPU ({{tag}})
+
+> สร้างจาก `hw/templates/cost.md.tmpl` ด้วย `hw/app/tools/fill_reports.py cost --billing vast_billing.csv` · ตัวเลขจากแถวของ instance ใน `vast_billing.csv`
+
+| instance id | ป้ายเครื่อง | รุ่น GPU | ราคาต่อชั่วโมง (USD) | เริ่ม (UTC) | จบ (UTC) | ค่า GPU | ค่า disk | ค่ารับส่งข้อมูล | **ยอดรวม (USD)** |
+|---|---|---|---|---|---|---|---|---|---|
+{{rows}}
+
+ยอดรวมทั้งหมด: **{{grand_total}} USD** · export บิลเมื่อ {{billing_exported}} (1–24 ชั่วโมงหลังลบเครื่อง)
+
+เครื่องที่เปิดไม่ขึ้นหรือลบทิ้งระหว่างทาง: {{failed_rows}}

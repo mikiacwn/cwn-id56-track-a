@@ -1,0 +1,31 @@
+# DELIVERY · รายงานส่งมอบ BloodCount ({{tag}})
+
+> โครงจาก `hw/templates/DELIVERY.md.tmpl` (`fill_reports.py delivery`) · ตัวเลขในข้อ 3–4 เติมจากไฟล์ผล · ส่วนอื่นเขียนเอง
+
+## 1. สรุปผู้บริหาร
+
+<!-- เขียนเอง 5–8 บรรทัด: ระบบทำอะไร · ผลคุณภาพ · ความจุ · ค่าใช้จ่าย · ส่งมอบได้หรือไม่ -->
+
+## 2. User Story → Requirement → Test Case → ผล (เรื่องที่เป็น Must ครบ)
+
+| User Story | Requirement | Test Case | ผล |
+|---|---|---|---|
+<!-- เขียนเอง: ดึงจาก hw/docs/USER-STORIES · REQUIREMENTS และ hw/test/TEST-REPORT -->
+
+## 3. ผลคุณภาพ
+
+| ชุด | ตัวชี้วัด | Baseline | โมเดลที่เทรน |
+|---|---|---|---|
+{{quality_rows}}
+
+## 4. ผล Serving
+
+ความจุ c1 / c2 / c3 = **{{cap_c1}} / {{cap_c2}} / {{cap_c3}}** ผู้ใช้พร้อมกัน (p95 ≤ 500 ms · error < 1%) · Failover: error ช่วง [40, 90) = {{fo_e3}} → {{fo_pass}} · ค่าเช่ารวม {{cost_total}} USD
+
+## 5. สิ่งที่ยังไม่ผ่าน
+
+<!-- เขียนเอง: รายการที่ยังไม่ผ่าน · ผลกระทบ · แผนแก้ -->
+
+## 6. ข้อสรุปตาม Exit Criteria
+
+<!-- เขียนเอง: ส่งมอบได้ / ไม่ได้ เพราะอะไร อ้าง Exit Criteria ใน hw/test/TEST-PLAN -->

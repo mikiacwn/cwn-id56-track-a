@@ -1,18 +1,24 @@
 #!/usr/bin/env python3
-"""BloodCount · Fine-tune yolo11s.pt 3 คลาส (RBC · WBC · Platelets) บน bccd-ouzjz v2
+"""BloodCount · Fine-tune yolo11s.pt 3 คลาส (RBC · WBC · Platelets) บน bccd-ouzjz v2 · ช่วง `train` เท่านั้น
 
 - seed 1201939752 ทุกไลบรารี · ≥ 10 epoch · ไม่ใช้ time= ของ Ultralytics (ใส่แล้วไม่หยุดตาม epochs)
-  ใช้งบเวลาของเราเอง (--max-minutes) หยุดหลังจบ epoch ที่ทำให้เกินงบ แต่ไม่ต่ำกว่า 10 epoch
+  ใช้งบเวลาของเราเอง (--max-minutes · ค่าเริ่ม 45 จากเพดาน 60): หลังแต่ละ epoch ประมาณเวลาต่อ epoch
+  ถ้าจำนวน epoch ที่ตั้งไว้ทำไม่ทัน "ลด epochs ให้พอดีงบ" แล้วตั้ง LR scheduler ใหม่ (วิธีเดียวกับโหมด time ของ
+  Ultralytics) ทำให้ LR ลดจนจบและ close_mosaic ยังทำงานใน 10 epoch สุดท้าย · ไม่ต่ำกว่า 10 epoch
+- cache=True (ภาพทั้ง 255 อยู่ใน RAM) · batch 32 · workers 8 → GPU ไม่รอ dataloader (K4 มัธยฐาน util ≥ 30%)
 - baseline.pt = คัดลอก last.pt หลัง Ultralytics บันทึกไฟล์ของ "จบ epoch ที่ 3" แล้ว (callback on_model_save)
-- best.pt = checkpoint ที่เลือกจาก Validation Set เท่านั้น + conf_threshold 1 ค่า (0.10–0.90)
-  เลือกด้วย status_agreement จากกติกาเดียวกับเว็บ (ai/eval/eval_val.py = web/lib/rules.ts)
-- เขียน results/train/: train-config.json · train-log.csv (ทุก optimizer step) · val-log.csv (ทุก epoch)
-  model-card.json · curves.png · data.yaml · conf-sweep.json · weights/{best.pt,baseline.pt}
+- **ไม่เลือก conf_threshold ในช่วง train** (กันช่วง train เกิน 60 นาที · K5): จบการเทรนแล้วเขียน
+  weights/best.pt ชั่วคราว (best.pt ตาม fitness ของ Ultralytics) · train-config.json ที่ conf_threshold = null
+  · model-card.json · curves.png แล้วจบ → ช่วง `eval` รัน ai/train/select_checkpoint.py เลือก checkpoint
+  และ conf_threshold จาก Validation Set ด้วย HALF เดียวกับตอนเสิร์ฟ แล้วเขียน 3 ไฟล์นั้นใหม่
+- เขียน results/train/: train-log.csv (ทุก optimizer step) · val-log.csv (ทุก epoch) · train-config.json
+  · model-card.json · curves.png · data.yaml · weights/{best.pt,baseline.pt}
 
 ตัวอย่าง:
-  python ai/train/prepare_data.py                # ดาวน์โหลด train 255 / val 73 (ห้ามแตะ test)
+  python ai/train/prepare_data.py                # ดาวน์โหลด train 255 / val 73 (ห้ามแตะ test) · ช่วง setup
   python ai/train/train.py --dry-run             # ตรวจค่าและแผน ไม่ต้องมี GPU/ultralytics
-  python ai/train/train.py --epochs 80 --imgsz 640 --batch 16
+  python ai/train/train.py                       # ช่วง train (ค่าเริ่ม 300 epoch · batch 32 · งบ 45 นาที)
+  python ai/train/select_checkpoint.py           # ช่วง eval
 """
 from __future__ import annotations
 
@@ -96,6 +102,10 @@ class Recorder:
         self.best_epoch = None
         self.epochs_done = 0
         self.baseline_saved = False
+        self.train_epochs_seen = 0
+        self.epoch_times: list[float] = []
+        self.t_epoch = None
+        self.shrunk_to = None
         self.train_log = CsvLog(results / "train-log.csv",
                                 ["tag", "ts_utc", "step", "epoch", "train_loss", "lr", "gpu_mem_mb"])
         self.val_log = CsvLog(results / "val-log.csv", ["tag", "ts_utc", "epoch", "step", "val_loss", "val_metric"])
@@ -108,12 +118,24 @@ class Recorder:
         except Exception:  # noqa: BLE001
             return 0.0
 
+    @staticmethod
+    def _loss_sum(items) -> float:
+        """loss รวม (box + cls + dfl) · Ultralytics 8.4 เก็บเป็น dict · รุ่นเก่าเป็น tensor"""
+        if items is None:
+            return float("nan")
+        if isinstance(items, dict):
+            return float(sum(float(v) for v in items.values()))
+        return float(items.sum())
+
     def on_train_batch_end(self, tr) -> None:
         # nbs = batch → accumulate = 1 → 1 batch = 1 optimizer step
         self.step += 1
-        loss = float(tr.loss_items.sum()) if getattr(tr, "loss_items", None) is not None else float("nan")
+        loss = self._loss_sum(getattr(tr, "loss_items", None))
         lr = float(tr.optimizer.param_groups[0]["lr"])
         self.train_log.row(TAG, now_iso(), self.step, tr.epoch + 1, f"{loss:.5f}", f"{lr:.6g}", self._gpu_mem_mb())
+
+    def on_train_epoch_end(self, tr) -> None:
+        self.train_epochs_seen = tr.epoch + 1      # เรียกเฉพาะใน loop เทรน (final_eval ไม่เรียก)
 
     def on_model_save(self, tr) -> None:
         ep = tr.epoch + 1
@@ -129,22 +151,42 @@ class Recorder:
 
     def on_fit_epoch_end(self, tr) -> None:
         ep = tr.epoch + 1
-        if ep <= self.epochs_done:
-            return  # final_eval() ของ Ultralytics เรียก callback นี้ซ้ำหลัง validate best.pt → ไม่ล็อกซ้ำ
+        if ep != self.train_epochs_seen or ep <= self.epochs_done:
+            return  # final_eval() ของ Ultralytics เรียก callback นี้ซ้ำ (epoch + 1) หลัง validate best.pt → ไม่ล็อก
         self.epochs_done = ep
         m = tr.metrics or {}
         val_loss = sum(float(v) for k, v in m.items() if k.startswith("val/"))
         map50 = float(m.get("metrics/mAP50(B)", float("nan")))
         self.val_log.row(TAG, now_iso(), ep, self.step, f"{val_loss:.5f}", f"{map50:.5f}")
-        elapsed = time.time() - self.t0
-        per_epoch = elapsed / ep
+        now = time.time()
+        if self.t_epoch is not None:
+            self.epoch_times.append(now - self.t_epoch)
+        self.t_epoch = now
+        self.fit_budget(tr, ep, now)
+
+    def fit_budget(self, tr, ep: int, now: float) -> None:
+        """ลด tr.epochs ให้จบภายในงบ (เผื่อ final_eval + บันทึกไฟล์ 2 epoch) · ไม่เพิ่ม epoch เกินที่ตั้ง"""
         budget = self.a.max_minutes * 60
+        elapsed = now - self.t0
+        recent = self.epoch_times[-5:]
+        per_epoch = (sum(recent) / len(recent)) if recent else elapsed / ep
+        fit = ep + int((budget - elapsed) / max(per_epoch, 1e-3)) - 2
         if ep >= MIN_EPOCHS and elapsed + per_epoch > budget:
             print(f"[budget] หยุดหลัง epoch {ep}: ใช้ {elapsed/60:.1f} นาที จากงบ {self.a.max_minutes} นาที", flush=True)
             tr.stop = True
+            return
+        if ep >= 3 and fit < tr.epochs:
+            new_epochs = max(MIN_EPOCHS, fit, ep + 1)
+            if new_epochs < tr.epochs:
+                tr.epochs = tr.args.epochs = new_epochs
+                tr._setup_scheduler()                # lf อ่าน self.epochs ใหม่ (วิธีเดียวกับโหมด time ของ Ultralytics)
+                tr.scheduler.last_epoch = tr.epoch
+                self.shrunk_to = new_epochs
+                print(f"[budget] epoch {ep}: {per_epoch:.1f} s/epoch · ใช้ไป {elapsed/60:.1f} นาที → ลด epochs เหลือ "
+                      f"{new_epochs} ให้จบใน {self.a.max_minutes} นาที", flush=True)
 
     def attach(self, model) -> None:
-        for name in ("on_train_batch_end", "on_model_save", "on_fit_epoch_end"):
+        for name in ("on_train_batch_end", "on_train_epoch_end", "on_model_save", "on_fit_epoch_end"):
             model.add_callback(name, getattr(self, name))
 
     def close(self) -> None:
@@ -184,20 +226,16 @@ def strip(p: Path) -> None:
         print(f"[warn] strip_optimizer({p}) ล้ม: {e}", file=sys.stderr)
 
 
-def select_checkpoint(cands: dict[str, Path], data_yaml: Path, imgsz: int, device: str, results: Path):
-    """เลือก checkpoint + conf_threshold ด้วย status_agreement บน Validation Set เท่านั้น"""
-    imgs, truths = ev.load_truths(data_yaml)
-    sweeps, best = {}, None
-    for name, path in cands.items():
-        preds = ev.predict_local(path, imgs, imgsz, device)
-        rows = ev.sweep_conf(preds, truths)
-        top = ev.pick_best(rows)
-        sweeps[name] = {"path": str(path), "best": top, "sweep": rows}
-        print(f"[select] {name}: conf={top['conf_threshold']:.2f} status_agreement={top['status_agreement']}", flush=True)
-        if best is None or top["status_agreement"] > best[1]["status_agreement"]:
-            best = (name, top)  # เสมอ → ยึดตัวแรก (best.pt ของ Ultralytics)
-    (results / "conf-sweep.json").write_text(json.dumps(sweeps, ensure_ascii=False, indent=1))
-    return best, len(imgs)
+def write_model_card(results: Path, weights_out: Path, base_model: str, train_seconds: float,
+                     best_epoch) -> dict:
+    files = []
+    for fn in ("best.pt", "baseline.pt"):
+        p = weights_out / fn
+        files.append({"name": fn, "sha256": sha256_file(p), "bytes": p.stat().st_size})
+    card = {"tag": TAG, "base_model": base_model, "train_seconds": train_seconds, "best_epoch": best_epoch,
+            "files": files}
+    (results / "model-card.json").write_text(json.dumps(card, ensure_ascii=False, indent=2))
+    return card
 
 
 def main() -> int:
@@ -205,14 +243,18 @@ def main() -> int:
     ap.add_argument("--data", type=Path, default=ev.DEFAULT_DATA, help="data.yaml ที่ prepare_data.py สร้าง (train+val เท่านั้น)")
     ap.add_argument("--results", type=Path, default=ev.DEFAULT_RESULTS)
     ap.add_argument("--model", default=BASE_MODEL)
-    ap.add_argument("--epochs", type=int, default=80)
+    ap.add_argument("--epochs", type=int, default=300, help="เพดาน · ลดเองถ้างบเวลาไม่พอ")
     ap.add_argument("--imgsz", type=int, default=640)
-    ap.add_argument("--batch", type=int, default=16)
+    ap.add_argument("--batch", type=int, default=32)
     ap.add_argument("--lr0", type=float, default=0.01)
     ap.add_argument("--optimizer", default="SGD")
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--device", default="0", help="GPU 1 ใบตามแทร็ก A")
-    ap.add_argument("--max-minutes", type=float, default=50.0, help="งบเวลาเทรน (เพดานโจทย์ 60 นาที)")
+    ap.add_argument("--max-minutes", type=float, default=45.0,
+                    help="งบเวลา model.train() (เพดานโจทย์ 60 นาทีนับทั้งช่วง train · เผื่อโหลด/cache/final_eval)")
+    ap.add_argument("--cache", default="ram", help="ram (ค่าเริ่ม) · disk · false")
+    ap.add_argument("--fraction", type=float, default=1.0, help=argparse.SUPPRESS)  # ซ้อมบน CPU เท่านั้น
+    ap.add_argument("--allow-small-data", action="store_true", help=argparse.SUPPRESS)  # ซ้อมด้วยข้อมูลสังเคราะห์
     ap.add_argument("--project", type=Path, default=APP / "runs" / "train")
     ap.add_argument("--name", default="yolo11s-bccd")
     ap.add_argument("--seed", type=int, default=SEED)
@@ -231,7 +273,9 @@ def main() -> int:
     train_kwargs = dict(data=str(a.data), epochs=a.epochs, imgsz=a.imgsz, batch=a.batch, nbs=a.batch,
                         lr0=a.lr0, optimizer=a.optimizer, seed=SEED, deterministic=True, device=a.device,
                         workers=a.workers, project=str(a.project), name=a.name, exist_ok=True,
-                        patience=a.epochs + 1, val=True, save=True, plots=True, amp=True, verbose=True)
+                        patience=a.epochs + 1, val=True, save=True, plots=True, amp=True, verbose=True,
+                        cache=(False if a.cache in ("false", "0", "") else (True if a.cache == "ram" else a.cache)),
+                        fraction=a.fraction)
 
     ev.self_test()
     if a.dry_run:
@@ -253,7 +297,7 @@ def main() -> int:
     if cfg.get("test"):
         sys.exit("data.yaml มี test → ห้ามใช้ Test Set · รัน prepare_data.py ใหม่")
     n_tr, n_va = len(ev.split_images(a.data, "train")), len(ev.split_images(a.data, "val"))
-    if (n_tr, n_va) != (255, 73):
+    if (n_tr, n_va) != (255, 73) and not a.allow_small_data:
         sys.exit(f"จำนวนภาพไม่ตรงโจทย์: train={n_tr} val={n_va} (ต้อง 255/73)")
 
     from ultralytics import YOLO
@@ -278,19 +322,11 @@ def main() -> int:
         sys.exit("ไม่ได้บันทึก baseline.pt (จบ epoch 3) — ตรวจ callback on_model_save")
     strip(weights_out / "baseline.pt")  # best.pt/last.pt Ultralytics strip ให้แล้วตอนจบ
 
-    # เลือกจาก validation เท่านั้น: best.pt (fitness ของ Ultralytics) เทียบ last.pt ด้วย status_agreement
-    cands = {"best.pt": run_w / "best.pt", "last.pt": run_w / "last.pt"}
-    cands = {k: v for k, v in cands.items() if v.exists()}
-    (sel_name, sel), n_val = select_checkpoint(cands, a.data, a.imgsz, a.device, results)
-    shutil.copy2(cands[sel_name], weights_out / "best.pt")
-    best_epoch = rec.best_epoch if sel_name == "best.pt" else rec.epochs_done
-
-    # baseline ใช้ conf_threshold และ imgsz เดียวกัน (วัดไว้เทียบเท่านั้น ไม่ใช้เลือกค่าใด)
-    imgs, truths = ev.load_truths(a.data)
-    bpred = ev.predict_local(weights_out / "baseline.pt", imgs, a.imgsz, a.device)
-    base_m = ev.compute_metrics([(ev.count_answer(bpred[p.stem], sel["conf_threshold"]), truths[p.stem])
-                                 for p in imgs])
-
+    # ช่วง train จบที่นี่: best.pt ชั่วคราว = best.pt ตาม fitness ของ Ultralytics
+    # การเลือก checkpoint + conf_threshold ทำในช่วง eval (ai/train/select_checkpoint.py)
+    if not (run_w / "best.pt").exists():
+        sys.exit(f"ไม่พบ {run_w / 'best.pt'}")
+    shutil.copy2(run_w / "best.pt", weights_out / "best.pt")
     config = {
         "tag": TAG,
         "base_model": a.model,
@@ -298,35 +334,29 @@ def main() -> int:
         "seed": SEED,
         "epochs": rec.epochs_done,
         "epochs_planned": a.epochs,
+        "epochs_after_budget_fit": rec.shrunk_to,
         "batch_size": a.batch,
         "learning_rate": a.lr0,
         "image_size": a.imgsz,
         "lora_rank": None,
         "gpus": 1,
-        "conf_threshold": sel["conf_threshold"],
-        "selected_checkpoint": "best.pt",
-        "selected_from": f"{sel_name} (epoch {best_epoch})",
-        "selection_metric": "status_agreement บน Validation Set 73 ภาพ (กติกา R1–R4 + G7)",
+        "conf_threshold": None,
+        "selected_checkpoint": None,
+        "selection": "รอ ai/train/select_checkpoint.py ในช่วง eval (เลือกจาก Validation Set เท่านั้น)",
         "baseline_checkpoint": "baseline.pt",
         "baseline_epoch": BASELINE_EPOCH,
         "optimizer": a.optimizer,
+        "cache": a.cache,
         "dataset": "roboflow-100/bccd-ouzjz v2 · train 255 · val 73 · ไม่ใช้ test",
-        "val_metrics": {"trained": {k: v for k, v in sel.items() if k != "conf_threshold"}, "baseline": base_m},
         "train_seconds": train_seconds,
+        "ultralytics_best_epoch": rec.best_epoch,
+        "run_weights": str(run_w),
     }
     (results / "train-config.json").write_text(json.dumps(config, ensure_ascii=False, indent=2))
-
-    files = []
-    for fn in ("best.pt", "baseline.pt"):
-        p = weights_out / fn
-        files.append({"name": fn, "sha256": sha256_file(p), "bytes": p.stat().st_size})
-    card = {"tag": TAG, "base_model": a.model, "train_seconds": train_seconds, "best_epoch": best_epoch,
-            "files": files}
-    (results / "model-card.json").write_text(json.dumps(card, ensure_ascii=False, indent=2))
+    write_model_card(results, weights_out, a.model, train_seconds, rec.best_epoch)
     plot_curves(results)
-
-    print(f"[done] epochs={rec.epochs_done} train_seconds={train_seconds} conf={sel['conf_threshold']} "
-          f"val status_agreement trained={sel['status_agreement']} baseline={base_m['status_agreement']} (n={n_val})")
+    print(f"[done] epochs={rec.epochs_done} train_seconds={train_seconds} ultralytics best epoch={rec.best_epoch} "
+          f"· ต่อไป: echo eval > ~/hw/PHASE แล้วรัน ai/train/select_checkpoint.py")
     return 0
 
 

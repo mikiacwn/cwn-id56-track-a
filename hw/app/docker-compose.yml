@@ -14,11 +14,14 @@ services:
       PORT: "3000"
       HOSTNAME: 0.0.0.0
       DATABASE_URL: postgresql://${POSTGRES_USER:-bloodcount}:${POSTGRES_PASSWORD:-bloodcount}@db:5432/${POSTGRES_DB:-bloodcount}
-      AI_BASE_URL: http://nginx:8080
+      AI_BASE_URL: ${AI_BASE_URL:-http://nginx:8080}
       AI_API_KEY: ${AI_API_KEY:-hw-mock-key}
       STUDENT_TAG: ${STUDENT_TAG:-hw-56a-3725t0}
       AI_MODE: ${AI_MODE:-mock}
+      VAST_INSTANCE_ID: ${VAST_INSTANCE_ID:-}
       UPLOAD_DIR: /data/uploads
+    extra_hosts:
+      - "host.docker.internal:host-gateway" # โหมด GPU ผ่าน SSH tunnel บนเครื่องเรา (Linux ต้องมีบรรทัดนี้)
     volumes:
       - uploads:/data/uploads
       - ../../.git:/repo-git:ro

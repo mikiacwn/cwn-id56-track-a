@@ -13,7 +13,7 @@
 ## ขั้นตอน (ตามลำดับเวลา 2026-12-18 Asia/Bangkok)
 
 1. ~16:33 แก้ `hw/app/.env` เป็น `BUG_MODE=1` แล้ว `docker compose up -d web` · ตรวจ `docker compose exec web printenv BUG_MODE` = `1` · `/api/health` = ok
-2. รันชุดเดียวกับระยะ D4 ทั้ง 78 TC: `ALLOW_DOCKER=1 npx playwright test` → **69 ผ่าน · 9 ไม่ผ่าน** · ล็อกเต็ม [`evidence/bughunt/run.log`](evidence/bughunt/run.log) · ผลรายข้อ [`evidence/bughunt/results.json`](evidence/bughunt/results.json)
+2. รันชุดเดียวกับระยะ D4 ทั้ง 78 TC: `ALLOW_DOCKER=1 npx playwright test` → **69 ผ่าน · 9 ไม่ผ่าน** · ล็อกเต็ม [`evidence/bughunt/run.log`](evidence/bughunt/run.log) · สรุปผลรายข้อ (ข้อที่ไม่ผ่าน 9 ข้อ) อยู่ท้าย `run.log`
 3. TC ที่ไม่ผ่าน 9 ข้อ: TC-R1-3 · TC-R4-5 · TC-G6-1 · TC-G6-2 · TC-G6-3 · TC-G6-4 · TC-MOCK-3 · TC-PRI-2 · TC-PRI-3 → จัดกลุ่มตามกติกาได้ 3 กติกา (R1 · R4 · G6) ก่อนเปิดไฟล์ลับ
 4. หลังรันเสร็จจึงเปิด `hw/docs/BUGS-SECRET.md` เทียบ → ตรงทั้ง 3 ข้อ
 5. แก้ `.env` กลับเป็น `BUG_MODE=0` และเปิดเว็บใหม่

@@ -1,11 +1,14 @@
 'use client';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 export default function SubmitForm() {
   const [err, setErr] = useState('');
   const [ok, setOk] = useState('');
   const [busy, setBusy] = useState(false);
+  const sending = useRef(false); // กันกดส่งซ้ำ: ref เปลี่ยนทันที ต่างจาก state ที่รอ render ใหม่
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (sending.current) return;
+    sending.current = true;
     setErr(''); setOk(''); setBusy(true);
     try {
       const res = await fetch('/api/submit', { method: 'POST', body: new FormData(e.currentTarget) });
@@ -13,6 +16,7 @@ export default function SubmitForm() {
       if (!res.ok) setErr(j.error || `ส่งไม่สำเร็จ (HTTP ${res.status})`);
       else setOk(`รับแล้ว ${j.size} ภาพ · ดูผลที่หน้า ผล`);
     } catch { setErr('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้'); }
+    sending.current = false;
     setBusy(false);
   }
   return (

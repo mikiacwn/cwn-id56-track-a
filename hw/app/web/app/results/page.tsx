@@ -372,6 +372,20 @@ const num: CSSProperties = { ...td, textAlign: 'right', fontVariantNumeric: 'tab
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
+/** ข้อความผิดพลาดสำหรับผู้ใช้ · ไม่แสดงข้อความดิบของ upstream/NGINX (อาจมี HTML และเวอร์ชันซอฟต์แวร์) */
+function friendlyError(raw: string): string {
+  const m = /HTTP\s+(\d{3})/.exec(raw);
+  const code = m ? Number(m[1]) : null;
+  if (code === 502 || code === 503 || code === 504 || /^connect:|ECONNREFUSED|fetch failed|ENOTFOUND/i.test(raw))
+    return 'บริการอ่านภาพไม่พร้อมชั่วคราว ระบบลองซ้ำครบแล้ว กรุณาส่งภาพนี้ใหม่ภายหลัง';
+  if (/timeout|abort|lease expired/i.test(raw)) return 'บริการอ่านภาพตอบช้าเกินกำหนด กรุณาส่งภาพนี้ใหม่ภายหลัง';
+  if (/^answer != raw/.test(raw)) return 'ผลที่อ่านได้ไม่สอดคล้องกัน กรุณาตรวจภาพแล้วส่งใหม่';
+  if (/^file:/.test(raw)) return 'อ่านไฟล์ภาพที่ส่งมาไม่ได้ กรุณาส่งภาพใหม่';
+  if (code !== null && code >= 500) return 'บริการอ่านภาพอ่านภาพนี้ไม่สำเร็จ กรุณาตรวจภาพแล้วส่งใหม่';
+  if (code !== null) return `บริการอ่านภาพปฏิเสธคำขอ (รหัส ${code}) กรุณาส่งภาพนี้ใหม่`;
+  return 'อ่านภาพไม่สำเร็จ กรุณาส่งภาพนี้ใหม่ภายหลัง';
+}
+
 export default async function ResultsPage(props: { searchParams?: Promise<SearchParams> }) {
   const sp: SearchParams = (await props.searchParams) ?? {};
 
@@ -549,7 +563,7 @@ export default async function ResultsPage(props: { searchParams?: Promise<Search
                         )}
                         {r.status === 'ERROR' && r.last_error && (
                           <div style={{ fontSize: 11, color: '#52606d', marginTop: 3, maxWidth: 260 }}>
-                            สาเหตุล่าสุด: {r.last_error}
+                            สาเหตุล่าสุด: {friendlyError(r.last_error)}
                           </div>
                         )}
                       </td>

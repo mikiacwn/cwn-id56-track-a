@@ -84,3 +84,27 @@ Check track A
 ```
 
 (ผล: `eval_hidden.py` · `failover.py` · `dashboard/` · `tools/` · `select_checkpoint.py` · `RUNBOOK.md` · แม่แบบรายงานใน `templates/` · ซ้อมใน container Linux และ stack mock)
+
+## ระยะ M · C · E · วันเช่า GPU (M1–M4 · C1–C5 · E1–E3)
+
+- **วันที่:** 2026-12-20 (instance `66892951` · heartbeat 04:49:31–05:50:55 UTC) · **เครื่องมือ:** Claude Code เป็น agent ที่ทำตาม brief (Claude Opus 5.5 ตามบรรทัด Co-Authored-By ของ commit `6e8bc64` · `5c87ce8` · ส่วนปิดงานค่าเช่า commit `3d3691f` เป็น Claude Fable 5.2)
+- **วิธีสั่งงาน:** วันเช่าไม่ได้สั่งทีละขั้นด้วยพรอมต์ในแชต · brief ที่ agent ทำตามคือ [`RUNBOOK.md`](RUNBOOK.md) ซึ่งเขียนและซ้อมไว้ตั้งแต่ 2026-12-19 (พรอมต์ของหัวข้อ "เตรียมวันเช่า" ด้านบน) · "พรอมต์" ของแต่ละขั้นจึงเป็นคำสั่งในหัวข้อของ RUNBOOK ตามตารางนี้ (คัดลอกคำสั่งหลักมาตรงตัว · ค่าใน `<...>` แทนด้วยค่าจริงตอนรัน · key และ token พิมพ์ใน shell เท่านั้น ไม่อยู่ในไฟล์ใด)
+- สิ่งที่ทำต่างจาก brief ในวันจริง บันทึกไว้ที่ RUNBOOK หัวข้อ "สิ่งที่ต่างจากแผนในวันจริง" (10 เรื่อง)
+
+| ขั้น | ช่วง | หัวข้อของ RUNBOOK | คำสั่งหลักที่ใช้ (ตรงตัวจาก RUNBOOK) | คำตอบ/ผล |
+|---|---|---|---|---|
+| (ก่อน M1) | `setup` | 1.1–1.3 | `nohup python3 ~/recorder.py --nonce "$HW_NONCE" --examinee 56a --instance-id <id> --repo ~/evidence --watch ~/hw/results --phase-file ~/hw/PHASE > ~/recorder.log 2>&1 &` | branch `evidence-live` |
+| M1 | `setup` | 1.4 | `python3 ai/train/prepare_data.py` | [`results/answers/M-phase.md`](results/answers/M-phase.md) |
+| M2 | `train` | 2.1–2.3 | `echo train > ~/hw/PHASE` · `source ~/hw.env && python3 ai/train/train.py 2>&1 \| tee ~/train.log` · `[เรา]` `python3 hw/app/dashboard/capture.py --ssh root@$RHOST --ssh-port $RPORT` | เดียวกัน |
+| M3 | `eval` | 3 | `echo eval > ~/hw/PHASE` · `python3 ai/train/select_checkpoint.py` · `python3 ai/eval/eval_val.py --models baseline` · `python3 ai/eval/eval_val.py --models trained` | เดียวกัน |
+| M4 | (หลังลบเครื่อง) | 9.2 | `python3 hw/app/tools/fill_reports.py compare` แล้วเขียนส่วนวิเคราะห์เอง | เดียวกัน |
+| C2 | `eval` | 3 | `MODEL_PATH=$RESULTS_DIR/train/weights/baseline.pt start_c3.sh` · `python3 ai/eval/eval_hidden.py --model baseline` · `MODEL_PATH=$RESULTS_DIR/train/weights/best.pt start_c3.sh` · `python3 ai/eval/eval_hidden.py --model trained` · `python3 ai/eval/eval_hidden.py --check-only` | [`results/answers/C-phase.md`](results/answers/C-phase.md) |
+| C1 | `serve` | 4 | `node scripts/gpu-scene.mjs --scene e2e --hidden-dir $T0KIT/hidden_eval --nonce $HW_NONCE --instance-id $INST` · `python3 hw/app/tools/make_e2e.py --hidden-dir $T0KIT/hidden_eval --instance-id $INST --access-log /tmp/nginx_access.log --out ~/hw56a_out/E2E.md` | เดียวกัน |
+| C3 | `load` | 5 | `echo load > ~/hw/PHASE` · `start_c1.sh && python3 ai/loadgen/loadgen.py --config c1` · `start_c2.sh && python3 ai/loadgen/loadgen.py --config c2` · `start_c3.sh && python3 ai/loadgen/loadgen.py --config c3` · `[เรา]` `node scripts/gpu-scene.mjs --scene load --seconds 20 --instance-id $INST` | เดียวกัน |
+| C4 | `failover` | 6 | `echo failover > ~/hw/PHASE` · `python3 ai/loadgen/failover.py --start-at <T0>` · `[เรา]` `node scripts/gpu-scene.mjs --scene failover --start-at <T0> --instance-id $INST` · `python3 tools/check_results.py --results $RESULTS_DIR --rejected-log /root/hw/logs/nginx_rejected.log` | เดียวกัน |
+| C5 | (หลังลบเครื่อง) | 9.2 | `python3 hw/app/tools/fill_reports.py serving` แล้วเขียนส่วนวิเคราะห์เอง | เดียวกัน |
+| E1 | `teardown` | 7–8 · 9.3–9.4 | `stop.sh` · `ffmpeg -framerate 1 -i frames/train_%04d.jpg -vf scale=1280:-2 -c:v libx264 -crf 28 -preset slow -pix_fmt yuv420p train.mp4` · `echo teardown > ~/hw/PHASE` · `python3 hw/app/dashboard/vast_backcheck.py --nonce $HW_NONCE --out ~/hw56a_out/vast_backcheck.mp4` · `python3 hw/app/tools/fill_reports.py cost --billing ~/hw56a_out/vast_billing.csv --instance-id $INST` | [`results/answers/E-phase.md`](results/answers/E-phase.md) |
+| E2 | — | 9.1 | `python3 hw/app/tools/check_results.py --results hw/results` | เดียวกัน |
+| E3 | — | 9.3 | `python3 hw/app/tools/fill_reports.py delivery` (เติมตัวเลขข้อ 3–4) ส่วนอื่นเขียนเอง | เดียวกัน |
+
+คำสั่งที่ใช้แทนของใน RUNBOOK ในวันจริง: `vastai` CLI ไม่มีบนเครื่องเรา จึงเก็บ `vast_instance_*.json` · ลบเครื่อง · สร้าง `instances_empty.txt` ผ่าน REST API ของ Vast.ai · `make_e2e.py --scp` ใช้ไม่ได้ จึง `scp` `E2E.md` ขึ้นเครื่องเองระหว่างช่วง `serve` · `vast_backcheck.py` ใช้ `--find 66892951` (รายละเอียดทั้งหมดอยู่ในตารางท้าย RUNBOOK)

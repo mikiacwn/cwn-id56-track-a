@@ -138,20 +138,31 @@ def run(args) -> int:
         dash = dash_ctx.new_page()
         dash.goto(args.dashboard_url, wait_until="load")
         vast = None
-        if not args.no_vast:
-            if not state.exists():
-                print(f"{state} not found · run --login first (or --no-vast)", file=sys.stderr)
-                return 2
+
+        def open_vast():
             vctx = browser.new_context(viewport=VIEWPORT, storage_state=str(state))
             vctx.add_init_script(f"document.addEventListener('DOMContentLoaded', () => {{"
                                  f"const s=document.createElement('style');s.textContent={BLUR_CSS!r};"
                                  f"document.head.appendChild(s);}});")
-            vast = vctx.new_page()
-            vast.goto(VAST_URL, wait_until="domcontentloaded")
+            page = vctx.new_page()
+            page.goto(VAST_URL, wait_until="domcontentloaded")
+            return page
+
+        if not args.no_vast:
+            if state.exists():
+                vast = open_vast()
+            elif args.wait_vast:
+                print(f"{state} not found yet · capturing without the Vast.ai panel until it appears", file=sys.stderr)
+            else:
+                print(f"{state} not found · run --login first (or --no-vast / --wait-vast)", file=sys.stderr)
+                return 2
         t_next = time.time()
         shots = 0
         while True:
             try:
+                if vast is None and args.wait_vast and not args.no_vast and state.exists():
+                    vast = open_vast()            # storage state appeared: attach the panel without breaking the 20 s rhythm
+                    print(f"{utc()} Vast.ai panel attached", flush=True)
                 if vast is not None:
                     n = capture_vast(vast, static / "vast.jpg")
                     dash.evaluate("refreshVast()")
@@ -191,6 +202,7 @@ def parse_args(argv=None):
     ap.add_argument("--ssh-key", default=os.environ.get("RENTED_SSH_KEY"))
     ap.add_argument("--no-upload", action="store_true")
     ap.add_argument("--no-vast", action="store_true", help="skip the Vast.ai page (layout tests only)")
+    ap.add_argument("--wait-vast", action="store_true", help="start without the Vast.ai panel and attach it once the storage state exists")
     ap.add_argument("--headed", action="store_true")
     ap.add_argument("--once", action="store_true")
     ap.add_argument("--login", action="store_true")

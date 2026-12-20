@@ -266,3 +266,17 @@ gh release create hw-final ~/hw56a_out/results/train/weights/best.pt ~/hw56a_out
 | make_e2e · web_feeder · gpu-scene (3 ฉาก) | stack mock `hw56a` (:3430 · :8080) |
 | dashboard · capture · vast_backcheck | `--demo` · `--once --no-upload --no-vast` · `--self-test` |
 | ยังไม่ได้ซ้อม | GPU จริง (HALF · util) · Roboflow download · recorder.py ทั้งวงจร · หน้า Vast.ai จริง |
+
+## สิ่งที่ต่างจากแผนในวันจริง (20 ธ.ค. 2026 · instance 66892951)
+
+| เรื่อง | ที่เกิด | แก้/ทำอย่างไร |
+|---|---|---|
+| token `hw-evidence-56a` | push แรกของ recorder ได้ 403 (Contents เป็น read-only) | แก้สิทธิ์ token เป็น Read and write บน GitHub · push แรกสำเร็จ 04:54:43 UTC (5 นาทีหลัง heartbeat แรก) |
+| NGINX 1.18 ของ Ubuntu 22.04 | `nginx -t` ล้ม: `could not build map_hash` (key 48 ตัว + "Bearer ") | เพิ่ม `map_hash_bucket_size 128;` ใน `nginx/gpu/*.conf` ทั้ง 3 ไฟล์ (ซ้อมด้วย nginx 1.26 จึงไม่เจอ) |
+| `curves.png` | Ultralytics 8.4 ไม่พา matplotlib มาด้วย → `plot_curves()` ข้าม | สร้างใหม่หลังลบเครื่องที่ `hw/evidence/train/curves.png` · ครั้งหน้าเพิ่ม `matplotlib` ใน `pip install` ข้อ 1.4 |
+| `vastai` CLI | ไม่มีบนเครื่องเรา | ใช้ REST API: `GET/DELETE https://console.vast.ai/api/v0/instances/<id>/` · รายการเครื่อง `GET /api/v1/instances/` (instances_empty.txt สร้างเป็นตารางย่อ ไม่มีค่าลับ) |
+| พอร์ตบนเครื่องเรา (รัน 2 แทร็กพร้อมกัน) | — | tunnel 18080 → 8080 · 18090 → 8090 · dashboard `server.py --port 8096` + `REMOTE_STATE_URL=http://127.0.0.1:18090/state` · เว็บเปิดทีละแทร็กด้วยล็อก `_private/web.lock` · `docker compose up -d --no-deps web` (ไม่เปิด nginx จำลองที่ชน 8080) |
+| storage state ของ Vast.ai มาหลังเริ่มเทรน | — | `capture.py --wait-vast` (เพิ่มใหม่) เริ่มจับภาพก่อนแล้วต่อหน้า Vast.ai เองเมื่อไฟล์มา · ภาพ train_0022 → 0023 ห่าง 29 วินาทีตอนต่อ |
+| K4 ช่วง `load` | c1/c2 ใช้ GPU0 ใบเดียว · GPU1 ว่าง (1 MiB) 05:06:39–05:15:19 | เปิด replica สำรองนอก NGINX (:8199 GPU0 · :8298 · :8299 GPU1) 05:15:19–05:29:37 · ครั้งหน้าเปิดก่อน `echo load` |
+| make_e2e.py `--scp` | ไม่มีตัวเลือก key ssh | scp E2E.md ขึ้นเองด้วย `-i` ระหว่างช่วง `serve` (sha256 ตรงกับไฟล์ใน heartbeat) |
+| ล็อกดิบ > 50 MB | `loadgen_raw.jsonl` 244 MB · `nginx_access.log` 73 MB | commit เฉพาะ `.gz` (`gzip -9 -k -n`) · ไฟล์ต้นฉบับอยู่ใน `~/hw56a_out/results/` และอยู่ใน `.gitignore` |

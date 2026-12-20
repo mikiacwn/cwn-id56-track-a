@@ -1,0 +1,26 @@
+{
+  "tag": "hw-56a-3725t0",
+  "conf_threshold": 0.1,
+  "imgsz": 640,
+  "n": 73,
+  "mode": "http",
+  "models": {
+    "trained": {
+      "n": 73,
+      "status_agreement": 87.7,
+      "wape_rbc": 56.2,
+      "wape_wbc": 2.8,
+      "wape_plt": 42.1,
+      "acc_wbc": 97.3
+    },
+    "baseline": {
+      "n": 73,
+      "status_agreement": 4.1,
+      "wape_rbc": 421.1,
+      "wape_wbc": 11.1,
+      "wape_plt": 100.0,
+      "acc_wbc": 90.4
+    }
+  },
+  "delta_status_agreement": 83.6
+}

@@ -1,0 +1,8 @@
+path: /root/repo/hw/app/data/bccd
+train: images/train
+val: images/val
+nc: 3
+names:
+  0: Platelets
+  1: RBC
+  2: WBC

@@ -28,3 +28,7 @@ test-results/
 playwright-report/
 hw/app/logs/*.log
 .state.lock
+
+# ล็อกดิบที่เกิน 50 MB: commit เฉพาะ .gz (gzip -k · sha256 ใน heartbeat เป็นของไฟล์ก่อนบีบอัด · ต้นฉบับเก็บนอก repo)
+hw/results/serving/loadgen_raw.jsonl
+hw/results/serving/nginx_access.log

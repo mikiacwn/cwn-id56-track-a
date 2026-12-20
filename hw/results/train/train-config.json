@@ -1,0 +1,45 @@
+{
+  "tag": "hw-56a-3725t0",
+  "base_model": "yolo11s.pt",
+  "method": "finetune",
+  "seed": 1201939752,
+  "epochs": 300,
+  "epochs_planned": 300,
+  "epochs_after_budget_fit": null,
+  "batch_size": 32,
+  "learning_rate": 0.01,
+  "image_size": 640,
+  "lora_rank": null,
+  "gpus": 1,
+  "conf_threshold": 0.1,
+  "selected_checkpoint": "best.pt",
+  "selection": "status_agreement บน Validation Set 73 ภาพ (กติกา R1–R4 + G7) · ไล่ conf 0.10–0.90 ทีละ 0.01 · ทำนายด้วย half เดียวกับตอนเสิร์ฟ",
+  "baseline_checkpoint": "baseline.pt",
+  "baseline_epoch": 3,
+  "optimizer": "SGD",
+  "cache": "ram",
+  "dataset": "roboflow-100/bccd-ouzjz v2 · train 255 · val 73 · ไม่ใช้ test",
+  "train_seconds": 491.8,
+  "ultralytics_best_epoch": 167,
+  "run_weights": "/root/repo/hw/app/runs/train/yolo11s-bccd/weights",
+  "selected_from": "best.pt (epoch 167)",
+  "selection_half": true,
+  "val_metrics": {
+    "trained": {
+      "n": 73,
+      "status_agreement": 87.7,
+      "wape_rbc": 58.2,
+      "wape_wbc": 2.8,
+      "wape_plt": 42.1,
+      "acc_wbc": 97.3
+    },
+    "baseline": {
+      "n": 73,
+      "status_agreement": 1.4,
+      "wape_rbc": 807.7,
+      "wape_wbc": 15.3,
+      "wape_plt": 100.0,
+      "acc_wbc": 89.0
+    }
+  }
+}

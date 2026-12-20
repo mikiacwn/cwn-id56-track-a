@@ -37,3 +37,5 @@ docker compose up -d --build
 | ส่งมอบ | ส่งมอบได้ตาม Exit Criteria · ข้อจำกัดเรื่องการนับ RBC | [DELIVERY.md](hw/DELIVERY.md) · [cost.md](hw/results/cost.md) |
 
 ล็อกดิบที่เกิน 50 MB (`loadgen_raw.jsonl` · `nginx_access.log`) อยู่ในรูป `.gz` (`gzip -k` · sha256 ใน heartbeat เป็นของไฟล์ก่อนบีบอัด) · weights อยู่ใน Release `hw-final`
+
+> `submission.json` → `hw_final_commit` คือ commit สุดท้ายที่มีเนื้อหางาน (`f1b6110`) · commit ที่ติด tag `hw-final` อยู่ถัดจากนั้น 1 commit และเพิ่มเฉพาะค่านี้ เพราะ commit บันทึกรหัสของตัวเองไม่ได้ · รหัส commit ของ tag `hw-final` ส่งทาง Google Form

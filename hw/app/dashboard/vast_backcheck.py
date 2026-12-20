@@ -4,7 +4,7 @@
 วิดีโอต่อเนื่อง 1 ไฟล์ ≤ 60 วินาที (Playwright · storage state ของตัวเอง):
   หน้า Billing ของ Vast.ai (เห็นรายการของ instance ป้ายเครื่อง hw-56a-3725t0: เวลาเริ่ม เวลาจบ ยอด) → หน้า Instances ที่ว่าง
 - มุมขวาบนมีนาฬิกา UTC (เดินทุก 200 ms) · tag · nonce
-- เบลอ: อีเมล · ยอดเงินคงเหลือ (ข้อความที่มีคำ balance/credit) · ข้อความยาวคล้าย key · ช่อง password
+- เบลอ: อีเมล · ยอดเงินคงเหลือ (ข้อความที่มีคำ balance/credit) · ข้อความยาวคล้าย key · เลขท้ายบัตร (ทั้งแถว) · ช่อง password
   ยอดของรายการ instance ในหน้า Billing ไม่เบลอ (ต้องเห็นตามโจทย์) · หน้าถูกปิดทึบจนการเบลอรอบแรกเสร็จ
   และเบลอซ้ำทุกครั้งที่ DOM เปลี่ยน (MutationObserver)
 - แปลงเป็น MP4 H.264 1280 × 720 (crf 28 · ถ้าเกิน 10 MB ใช้ crf 32)
@@ -37,6 +37,7 @@ INIT_JS = r"""
   const key = /\b[A-Za-z0-9_-]{32,}\b/;
   const money = /\$\s?\d[\d,]*(\.\d+)?/;
   const balanceWord = /(balance|credit|available)/i;
+  const card = /((visa|mastercard|amex|discover|card)\b.{0,24}(\.{2,}|\*{2,}|x{2,})\s?\d{4}|(\.{3}|\*{4})\s?\d{4}\b)/i;   // บัตร ...1234 → เบลอทั้งแถว
   const css = `.hw-blur,[data-testid*="email" i],[class*="email" i],[class*="balance" i],[class*="credit" i],
     [class*="api-key" i],[class*="apikey" i],[class*="account-menu" i],input[type="password"]{filter:blur(8px)!important}
     #hw-overlay{position:fixed;top:6px;right:8px;z-index:2147483647;background:rgba(0,0,0,.78);color:#fff;
@@ -49,6 +50,11 @@ INIT_JS = r"""
       const t = w.currentNode.nodeValue || ""; const e = w.currentNode.parentElement;
       if (!t.trim() || !e || e.closest("#hw-overlay")) continue;
       const ctx = ((e.parentElement && e.parentElement.textContent) || t).slice(0, 200);
+      if (card.test(t)) {
+        const row = e.closest("tr,[role=row]") || e;
+        if (!row.classList.contains("hw-blur")) { row.classList.add("hw-blur"); n++; }
+        continue;
+      }
       if (email.test(t) || key.test(t) || (money.test(ctx) && balanceWord.test(ctx) && (money.test(t) || balanceWord.test(t)))) {
         if (!e.classList.contains("hw-blur")) { e.classList.add("hw-blur"); n++; }
       }

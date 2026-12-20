@@ -280,3 +280,4 @@ gh release create hw-final ~/hw56a_out/results/train/weights/best.pt ~/hw56a_out
 | K4 ช่วง `load` | c1/c2 ใช้ GPU0 ใบเดียว · GPU1 ว่าง (1 MiB) 05:06:39–05:15:19 | เปิด replica สำรองนอก NGINX (:8199 GPU0 · :8298 · :8299 GPU1) 05:15:19–05:29:37 · ครั้งหน้าเปิดก่อน `echo load` |
 | make_e2e.py `--scp` | ไม่มีตัวเลือก key ssh | scp E2E.md ขึ้นเองด้วย `-i` ระหว่างช่วง `serve` (sha256 ตรงกับไฟล์ใน heartbeat) |
 | ล็อกดิบ > 50 MB | `loadgen_raw.jsonl` 244 MB · `nginx_access.log` 73 MB | commit เฉพาะ `.gz` (`gzip -9 -k -n`) · ไฟล์ต้นฉบับอยู่ใน `~/hw56a_out/results/` และอยู่ใน `.gitignore` |
+| `vast_backcheck.py` | หน้า Billing ของบัญชีจริงมีแถว Invoices ที่แสดงเลขท้ายบัตร (`MASTERCARD ...1234`) ซึ่งกติกาเบลอเดิมไม่ครอบ | เพิ่มกติกาเบลอเลขท้ายบัตร · หน้า Billing ไม่แสดงป้ายเครื่อง จึงใช้ `--find 66892951` (instance id) · อัด 06:14:48–06:15:40 UTC (23 นาทีหลังลบเครื่อง) หลังเครื่องของแทร็ก B ถูกลบแล้ว หน้า Instances จึงว่าง |

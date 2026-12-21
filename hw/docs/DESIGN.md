@@ -182,21 +182,24 @@ stateDiagram-v2
 ### 4.1 ฟังก์ชันกติกา (`web/lib/rules.ts` · ใช้ทั้ง 2 โหมด)
 
 ```ts
-type Status = 'OK' | 'WARN' | 'ALERT' | 'INVALID';
-const RANK: Record<Status, number> = { OK: 0, WARN: 1, ALERT: 2, INVALID: 3 };
+export type Status = 'OK' | 'WARN' | 'ALERT' | 'INVALID';
+export const STATUS_RANK: Record<Status, number> = { OK: 0, WARN: 1, ALERT: 2, INVALID: 3 };
 
-export function evaluateStatus({ rbc, wbc, plt }: { rbc: number; wbc: number; plt: number }): Status {
+export function evaluateStatus({ rbc, wbc, plt }: Counts): Status {
+  // ตรวจก่อนว่า rbc · wbc · plt เป็นจำนวนเต็มไม่ติดลบ (assertCount)
   const T = rbc + wbc + plt;
   const hits: Status[] = ['OK'];
-  if (T === 0 || T > 40) hits.push('INVALID');          // R4
-  if (wbc >= 3) hits.push('ALERT');                       // R1
-  else if (wbc === 2) hits.push('WARN');
-  if (plt >= 4) hits.push('WARN');                        // R2 (อย่างน้อย WARN)
-  if (rbc < 5) hits.push('ALERT');                        // R3
-  else if (rbc <= 7) hits.push('WARN');
-  return hits.reduce((a, b) => (RANK[b] > RANK[a] ? b : a)); // G7
+  if (T === 0 || T > totalMax()) hits.push('INVALID');     // R4 · totalMax() = 40
+  if (wbc >= wbcAlertMin()) hits.push('ALERT');            // R1 · wbcAlertMin() = 3
+  else if (wbc >= WBC_WARN) hits.push('WARN');             // WBC_WARN = 2 · เท่ากับ wbc === 2 เมื่อ BUG_MODE=0
+  if (plt >= PLT_WARN_MIN) hits.push('WARN');              // R2 (อย่างน้อย WARN) · PLT_WARN_MIN = 4
+  if (rbc < RBC_ALERT_BELOW) hits.push('ALERT');           // R3 · RBC_ALERT_BELOW = 5
+  else if (rbc <= RBC_WARN_MAX) hits.push('WARN');         // RBC_WARN_MAX = 7
+  return mostSevere(hits);                                 // G7 (เลือกจาก STATUS_RANK)
 }
 ```
+
+(ปรับ 2026-12-21 ให้ตรงกับโค้ดจริงใน `hw/app/web/lib/rules.ts`: แบบร่างระยะ A เขียนตัวเลขตรง ๆ และ `else if (wbc === 2)` · โค้ดจริงใช้ค่าคงที่ชื่อ `WBC_WARN` ฯลฯ ใช้ `else if (wbc >= WBC_WARN)` และอ่านเส้น R1 · R4 ผ่านฟังก์ชัน `wbcAlertMin()` · `totalMax()` ที่อ่าน `BUG_MODE` ทุกครั้งที่เรียก · ผลของทุกค่าเท่ากับแบบร่างเมื่อ `BUG_MODE=0` · เหตุผลของผู้ทำอยู่ใน `hw/agent-team/board.md` รายการ `B04#w1` เวลา 14:05:36)
 
 ค่าตัวเลขเส้นทุกเส้น (และเพดาน G3 · G6) อยู่ในไฟล์นี้ไฟล์เดียว เพื่อให้ `BUG_MODE=1` เปลี่ยนได้ที่เดียว ([BUGS-SECRET.md](BUGS-SECRET.md))
 
@@ -251,7 +254,7 @@ Header ที่ NGINX แนบเสมอ: `X-Request-Id` (`$request_id` 32 �
 - Dispatcher คำนวณ `answer` ซ้ำจาก `raw` ก่อนบันทึก ถ้าไม่ตรงถือเป็นคำตอบแปลงไม่ได้ (ล้มเหลว)
 - Error: `400` ภาพอ่านไม่ได้ · `401` key ผิด · `413` ใหญ่เกิน · `500` inference ล้ม หรือ mock `poison` / `fail2` · `502` `504` upstream ล้มหรือ timeout
 
-### 5.4 NGINX (`hw/app/nginx/nginx.conf` · แบบที่ 3)
+### 5.4 NGINX (`hw/app/nginx/gpu/nginx.conf` · แบบที่ 3)
 
 ```nginx
 log_format hw '$request_id|$msec|$upstream_addr|$upstream_response_time|$request_time|$status|$request_method|$uri|hw-56a-3725t0';
@@ -294,7 +297,7 @@ server {
 | `nginx_c2.conf` | `127.0.0.1:8101` ตัวเดียว · `MAX_BATCH=32` · รอ 5 ms | แบบที่ 2 |
 | `nginx.conf` | 8 upstream ตามด้านบน · `least_conn` + Failover | แบบที่ 3 · ระบบจริง · Failover |
 
-โหมดจำลองใช้ไฟล์เดียวกันแต่ upstream เป็น `mock-ai-0:8101` และ `mock-ai-1:8201` (`max_fails=1 fail_timeout=10s`)
+โหมดจำลองใช้ไฟล์โครงเดียวกัน (`hw/app/nginx/nginx.conf`) แต่ upstream เป็น `mock-ai-0:8101` และ `mock-ai-1:8201` (`max_fails=1 fail_timeout=5s` · แบบร่างระยะ A ตั้ง 10s ลดเป็น 5s ตอนแก้ C5-F5 ดู `hw/test/TEST-REPORT.md` · ไฟล์ของโหมด GPU ที่อยู่ใน `hw/app/nginx/gpu/` ยังเป็น 10s)
 
 ### 5.5 ฝั่ง GPU (upstream)
 
@@ -394,24 +397,28 @@ docker compose up -d --build
 - การปฏิเสธแสดงใน `submit-error` / `override-error` และไม่บันทึกรายการใด · G6 ตอบ 429 + `Retry-After` ที่ API ส่งชุด
 - ผู้ใช้ไม่มีสิทธิ์ → redirect `/login` หรือ 403 · หน้าเว็บไม่ฮาร์ดโค้ดเพดาน ตรวจที่ API เท่านั้น
 
-### ส่วนที่ 5 · รองรับชุดทดสอบของผู้สอน (V1–V17)
+### ส่วนที่ 5 · สิ่งที่ชุดทดสอบของผู้สอนตรวจ (หมวด V · V1–V17 · 22 คะแนน · K14)
 
-| รหัส | ออกแบบให้ผ่านด้วย |
-|---|---|
-| V1 | `/api/health` · seed 4 บัญชี · ไฟล์ `slide.jpg` → `OK` (ค่าตั้งต้น `r12_w1_p1`) |
-| V2–V5 | `evaluateStatus` ข้อ 4.1 ตรงตารางค่าขอบ R1–R4 |
-| V6 | ลำดับ G7 ใน `evaluateStatus` |
-| V7 | ตรวจ G1 · G2 ใน API ก่อน INSERT |
-| V8 | ตรวจ G3 · `data-urgent` จาก `items.urgent` |
-| V9 | claim transaction ข้อ 6.3 · `data-seq` |
-| V10 | `X-Attempt` + ข้อ 6.4 |
-| V11 | advisory lock + ข้อ 6.2 |
-| V12 | API แก้ผลตรวจ role และความยาวเหตุผลด้วย code point |
-| V13 | รายงานคิดจากสถานะหลังแก้ · CSV สร้างจาก query เดียวกับ `report-row` |
-| V14 | middleware ตรวจ role ทุก route และทุก API |
-| V15 | `least_conn` 2 mock · `upstream_stats` |
-| V16 | `proxy_next_upstream error timeout non_idempotent` + `proxy_connect_timeout 2s` + `max_fails=1` |
-| V17 | `BUG_MODE=1` ทำให้กติกาในกลุ่ม R1–R4 และ G3–G6 ผิดที่ค่าขอบ 3 ข้อ (รายละเอียดอยู่ใน [BUGS-SECRET.md](BUGS-SECRET.md) เท่านั้น) |
+3 คอลัมน์แรกหลังรหัส (ทดสอบอะไร · กติกา · คะแนน) คัดจากตารางหมวด V ของ README กลางตรงตัว · คอลัมน์สุดท้ายคือส่วนของการออกแบบนี้ที่ทำให้ข้อนั้นผ่าน
+
+| รหัส | ทดสอบอะไร | กติกา | คะแนน | ออกแบบให้ผ่านด้วย |
+|---|---|---|---|---|
+| V1 | เปิดระบบได้ · `/api/health` · ล็อกอินครบ 4 บัญชี · รหัสผิดเข้าไม่ได้ · รายการปกติได้ `OK` | — | 1 | `/api/health` · seed 4 บัญชี · ไฟล์ `slide.jpg` → `OK` (ค่าตั้งต้น `r12_w1_p1`) |
+| V2 · V3 · V4 · V5 | กติกาเฉพาะของโจทย์ที่ค่าขอบ 3 จุดตามตารางในไฟล์โจทย์ | R1 · R2 · R3 · R4 | ข้อละ 2 | `evaluateStatus` ข้อ 4.1 ตรงตารางค่าขอบ R1–R4 |
+| V6 | รายการที่เข้าหลายเงื่อนไขได้สถานะตามลำดับ | G7 | 1 | ลำดับ G7 ใน `evaluateStatus` |
+| V7 | ขนาดชุด 30 และ 31 · ขนาดรายการพอดีขีดจำกัดและเกิน | G1 · G2 | 1 | ตรวจ G1 · G2 ใน API ก่อน INSERT |
+| V8 | ชุดด่วน 5 รายการรับ · 6 รายการปฏิเสธ · `data-urgent` ถูก | G3 | 1 | ตรวจ G3 · `data-urgent` จาก `items.urgent` |
+| V9 | หยุด Dispatcher → ส่งปกติ 10 และด่วน 5 + 5 → เปิด → ตรวจ `data-seq` ว่าไม่มีด่วนติดกันเกิน 4 ขณะมีปกติรอ และด่วนทุกรายการถูกหยิบก่อนปกติรายการที่ 3 | G4 | 1 | claim transaction ข้อ 6.3 · `data-seq` |
+| V10 | `fail2` ได้ผลปกติ `data-attempts` = 3 · `poison` ได้ `ERROR` `data-attempts` = 3 · รายการอื่นในชุดได้ผลครบ | G5 | 1 | `X-Attempt` + ข้อ 6.4 |
+| V11 | หยุด Dispatcher → ค้าง 200 รับ · รายการที่ 201 ได้ 429 + `Retry-After: 60` · ชุดด่วนยังรับ | G6 | 1 | advisory lock + ข้อ 6.2 |
+| V12 | การแก้ผล: สิทธิ์ · เหตุผล 9 · 10 · 11 ตัวอักษร · สถานะเดิมยังอยู่ | G8 | 1 | API แก้ผลตรวจ role และความยาวเหตุผลด้วย code point |
+| V13 | อัตราปกติและสีแดงที่ค่าขอบ 3 จุด · ไม่นับ `INVALID` · เปลี่ยนตามการแก้ผล (1) · ไฟล์ CSV คอลัมน์ถูกและตัวเลขตรงกับ `report-row` (1) | G9 · G10 · G11 | 2 | รายงานคิดจากสถานะหลังแก้ · CSV สร้างจาก query เดียวกับ `report-row` |
+| V14 | `staff2` ไม่เห็นรายการของ `U1` · `admin1` ส่งงานและแก้ผลไม่ได้ · `staff1` เปิด `/telemetry` ไม่ได้ | G12 | 1 | middleware ตรวจ role ทุก route และทุก API |
+| V15 | ส่ง 30 รายการ → `upstream-row` 2 แถว `data-count` > 0 ทั้งคู่ และ `nginx_access.log` มี upstream 2 ที่อยู่ | — | 1 | `least_conn` 2 mock · `upstream_stats` |
+| V16 | `docker compose stop mock-ai-1` → รอ 10 วินาที → ส่ง 20 รายการ → ได้สถานะสุดท้ายที่ไม่ใช่ `ERROR` ครบ 20 | — | 1 | `proxy_next_upstream error timeout non_idempotent` + `proxy_connect_timeout 2s` + `max_fails=1` |
+| V17 | เปิดเว็บด้วย `BUG_MODE=1` แล้วชุดทดสอบของผู้สอนไม่ผ่านอย่างน้อย 3 กติกา (ในกลุ่ม R1–R4 และ G3–G6) | — | 1 | `BUG_MODE=1` ทำให้กติกาในกลุ่ม R1–R4 และ G3–G6 ผิดที่ค่าขอบ 3 ข้อ (รายละเอียดอยู่ใน [BUGS-SECRET.md](BUGS-SECRET.md) เท่านั้น) |
+
+V2–V5: ถูกครบ 3 จุดได้ 2 · ผิด 1 จุดได้ 1 · ผิดตั้งแต่ 2 จุดได้ 0 · V13: ได้ส่วนละ 1 ตามวงเล็บในแถว · ข้ออื่นได้คะแนนเมื่อผ่านทุกเงื่อนไขในแถว ไม่ผ่านเงื่อนไขใดได้ 0 (รวม V1 1 + V2–V5 8 + V13 2 + อีก 11 ข้อ ข้อละ 1 = 22 คะแนน)
 
 ## 8. โครงโค้ดใต้ `hw/app/`
 
@@ -421,7 +428,7 @@ hw/app/
 ├── .env.example
 ├── web/                  Next.js · lib/rules.ts · lib/dispatcher.ts · app/(login|submit|results|report|telemetry)
 ├── nginx/                nginx.conf (mock) · gpu/nginx.conf · nginx_c1.conf · nginx_c2.conf
-├── mock-ai/              FastAPI ตอบจากชื่อไฟล์
+├── mock-ai/              server.py · Python stdlib `http.server` (แผนระยะ A เขียนว่า FastAPI) ตอบจากชื่อไฟล์
 ├── dashboard/            Live Training Dashboard 1280 × 720 + สคริปต์ Playwright จับภาพทุก 20 วินาที
 ├── logs/                 nginx_access.log (mount)
 └── ai/

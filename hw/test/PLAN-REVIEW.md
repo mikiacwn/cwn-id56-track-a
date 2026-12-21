@@ -24,6 +24,10 @@
 | ผู้เขียน `TEST-PLAN.md` | Claude Code | Anthropic · Claude Opus 5.5 | บัญชี Claude ของผู้สอบที่ใช้กับ Claude Code (`hw/PROMPTS.md` เรียกว่า "บัญชีหลัก" · เขียนใน session ผู้ประสานโดยตรง ไม่ได้เรียกผ่าน `agent-team` จึงไม่มีแถวใน ledger และไม่มีชื่อบัญชีบันทึกใน repository) | `hw/PROMPTS.md` ระยะ D · commit `3d7829a` (บรรทัด `Co-Authored-By: Claude Opus 5.5`) |
 | ผู้ตรวจไขว้ (ไฟล์นี้) | Codex CLI | OpenAI · `gpt-6-luna` (effort high) | `cyolo1` | `hw/agent-team/d3-review/ledger.jsonl` แถว node `D3` · run `hw56a-d3-review` · 2026-12-18 16:24:51–16:26:06 (+07:00) · 74.72 วินาที · สถานะ ok |
 
+**ledger ที่ใช้อ้าง:** การเรียกผู้ตรวจ D3 บันทึกใน `hw/agent-team/d3-review/ledger.jsonl` (run แยกชื่อ `hw56a-d3-review` · มี 1 แถว) ไม่ได้อยู่ใน ledger หลัก `hw/agent-team/ledger.jsonl` ซึ่งมีเฉพาะการเรียกของบล็อก B01–B12 ระยะ B (22 แถว)
+
+**ชื่อไฟล์ `PROBLEM.md` และ `HOMEWORK-README.md` ที่ผู้ตรวจอ้าง:** เป็นสำเนาของโจทย์ที่วางไว้ใน workspace ของทีม (`/workspace/hw56a/docs/`) ให้ผู้ตรวจอ่านตามพรอมต์ใน `hw/agent-team/d3-review/graph.json` · `PROBLEM.md` = ไฟล์โจทย์ 9 (`problems/09_bloodcount.md`) · `HOMEWORK-README.md` = README กลางของ Final Homework · สำเนา 2 ไฟล์นี้ไม่ได้ commit ใน repository นี้ (ต้นฉบับอยู่ใน repository ของผู้สอน)
+
 ผู้เขียนและผู้ตรวจเป็นคนละค่ายและคนละ CLI (Claude Code ↔ Codex CLI) · ส่วน "ผู้ตรวจ" ถึง "ตารางข้อค้นพบ" ด้านบนเป็นข้อความที่ Codex เขียนเอง ไม่ได้แก้ · ส่วนตั้งแต่หัวข้อนี้ลงไปผู้เขียน Test Plan เป็นผู้เติม
 
 ## ผลการแก้ (ผู้เขียน Test Plan: Claude Code · ผู้ตรวจ: `cyolo1` Codex CLI · หลักฐานการเรียกอยู่ใน `hw/agent-team/d3-review/ledger.jsonl` แถว node `D3`)

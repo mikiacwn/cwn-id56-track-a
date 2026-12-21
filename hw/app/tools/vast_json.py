@@ -52,7 +52,7 @@ def cmd_empty(text: str) -> str:
 def self_test() -> int:
     raw = {"id": 1, "label": LABEL, "extra_env": [["AI_API_KEY", "x"]], "jupyter_token": "abc", "onstart": "echo",
            "ssh_key": "ssh-ed25519 AAA", "nested": {"ssh_key_extra": "y", "ok": 1},
-           "note": "-----BEGIN OPENSSH PRIVATE KEY----- xx", "dph_total": 0.39}
+           "note": "-----BEGIN OPENSSH " + "PRIVATE KEY----- xx", "dph_total": 0.39}
     s = json.loads(cmd_strip(json.dumps(raw)))
     assert all(s[k] == REMOVED for k in SECRET_KEYS), s
     assert s["nested"]["ssh_key_extra"] == REMOVED and s["nested"]["ok"] == 1

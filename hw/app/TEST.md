@@ -24,6 +24,9 @@
 - แก้ `docker-compose.yml`: ส่ง `AI_API_KEY` `AI_MODE` `STUDENT_TAG` `UPLOAD_DIR` ให้ web · mount schema.sql/seed.sql เข้า `db` · volume `uploads`
 
 ## สิ่งที่ยังไม่ได้ทดสอบ / ยังไม่มี
+
+> รายการในหัวข้อนี้คือสถานะตอนจบบล็อก B12 (2026-12-18) · ส่วนที่ทดสอบแล้วภายหลังดู "บันทึกเพิ่ม 2026-12-21" ท้ายไฟล์
+
 - ยังไม่ได้เขียน `ai/loadgen/failover.py` · `ai/eval/eval_hidden.py` · `dashboard/` (Live Training Dashboard) — ไม่อยู่ในไฟล์ที่ B11 ส่งมา และไม่ใช่เกณฑ์ของ B12
 - NGINX โหมดจำลองยังไม่ตรวจ Bearer key (ไม่มี `api_key.map`) ทำให้ไม่ตอบ 401 ตามข้อ 5.2 · โหมด GPU (`nginx/gpu`) ตรวจได้
 - ไม่ได้ทดสอบ UI ด้วยเบราว์เซอร์ (ปุ่ม override, `/submit` ฝั่ง client, หน้า `/report`) · ไม่ได้ทดสอบ G4 4:1, G6 429, Failover (หยุด mock-ai ตัวเดียว) และ ≥300 แถวบน `/results` ใน compose
@@ -40,3 +43,14 @@
   - `ai/train/select_checkpoint.py` (ย้ายการเลือก conf_threshold จากช่วง train ไปช่วง eval) · `ai/serve/fake_predictor.py` (`HW_FAKE_MODEL=1` ใช้ซ้อมเท่านั้น)
 - ซ้อมใน container Linux (`python:3.12-slim` + nginx) ด้วย `start_c1/2/3.sh` จริง · NGINX conf จริง · kill -9 จริง และกับ stack mock `hw56a` · คำสั่งวันเช่าอยู่ที่ `hw/RUNBOOK.md`
 - ยังไม่ได้ทดสอบบน GPU จริง (HALF · util · เวลาเทรน) และ recorder.py ทั้งวงจร
+
+## บันทึกเพิ่ม 2026-12-21 (สถานะล่าสุดของรายการ "ยังไม่ได้ทดสอบ" ด้านบน)
+
+| รายการที่เคยเขียนว่ายังไม่ได้ทดสอบ | สถานะล่าสุด | หลักฐาน |
+|---|---|---|
+| UI ด้วยเบราว์เซอร์ (ปุ่ม override · `/submit` ฝั่ง client · หน้า `/report`) | ทดสอบแล้วในระยะ D ด้วย Playwright (chromium) 78 Test Case · รอบ 2–4 ผ่าน 78/78 | [`hw/test/TEST-REPORT.md`](../test/TEST-REPORT.md) (เช่น TC-G8-1…6 · TC-G11-1 · TC-RPT-1) |
+| G4 4 : 1 · G6 429 · Failover (หยุด `mock-ai` ตัวเดียว) บน compose | ทดสอบแล้ว ผ่าน | `TEST-REPORT.md` ข้อ TC-G4-1…3 · TC-G6-1…4 · TC-FO-1 |
+| `BUG_MODE=1` บน compose | ทดสอบแล้วในระยะ D5: 78 TC ผ่าน 69 ไม่ผ่าน 9 · จับได้ 3 จาก 3 บั๊ก (R1 · R4 · G6) | [`hw/test/BUG-HUNT.md`](../test/BUG-HUNT.md) |
+| ≥ 300 แถวบน `/results` | ยังไม่มี Test Case เฉพาะ (TEST-PLAN ผูก FR-09 กับ TC-RES-1 · TC-G5-3 · TC-G12-1 · TC-G12-2 ซึ่งไม่ได้สร้าง 300 แถว) | `hw/test/TEST-PLAN.md` ตาราง Traceability |
+| ฝั่ง GPU จริง (`ai/serve` · `ai/train`) | รันจริงวันเช่า 2026-12-20 | `hw/results/serving/SERVING.md` · `hw/results/deploy/E2E.md` · `hw/results/train/` |
+| NGINX โหมดจำลองไม่ตรวจ Bearer key | ยังเป็นเช่นเดิม (`nginx/nginx.conf` ไม่มี `api_key.map`) · โหมด GPU ตรวจ | `hw/app/nginx/nginx.conf` · `hw/app/nginx/gpu/nginx.conf` |

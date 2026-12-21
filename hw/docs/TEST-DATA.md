@@ -94,10 +94,13 @@
 | TC-GPU-Q | ชุดวัดผลลับ 36 ภาพตาม `ORDER` · 4 คำขอพร้อมกัน · Baseline แล้วโมเดลที่เทรน | 36 บรรทัดต่อไฟล์ ครบตาม `manifest.csv` |
 | TC-GPU-VAL | Validation Set 73 ภาพของ `bccd-ouzjz` รุ่น 2 (เฉลยสาธารณะ) | `val_predictions.jsonl` 73 บรรทัดต่อโมเดล มี `truth` |
 
-## 5. การสร้างไฟล์ทดสอบ (`test/fixtures/make_fixtures.py`)
+## 5. การสร้างไฟล์ทดสอบ (`hw/test/e2e/helpers/files.ts` · `hw/test/e2e/fixtures/base.{jpg,png,gif}`)
 
-- สร้าง JPG 640 × 480 พื้นสีชมพูอ่อน ด้วย Pillow ตามรายชื่อในข้อ 2–4 (คุณภาพ 85 · ขนาดราว 10–20 KB)
-- ไฟล์ขนาดพอดี (TC-G2-1 ถึง TC-G2-3): สร้าง JPG ปกติแล้วเติมไบต์ `0x00` หลัง marker จบภาพ `FF D9` จนได้ 5,242,879 · 5,242,880 · 5,242,881 ไบต์พอดี (magic bytes ยังเป็น JPG) · ตรวจด้วย `os.path.getsize`
-- PNG จริงด้วย `Image.save(..., "PNG")` · GIF ด้วย `Image.save(..., "GIF")` · ไฟล์ปลอมเป็นข้อความ `not an image` ตั้งชื่อ `.jpg`
-- ชุดที่ต้องการชื่อไม่ซ้ำใช้ข้อความต่อท้าย `_01` … `_31`
-- ไฟล์ทดสอบเก็บใน `test/fixtures/` ยกเว้นไฟล์ขนาด 5 MB 3 ไฟล์ที่สร้างตอนรันและอยู่ใน `.gitignore`
+> แผนระยะ A ระบุสคริปต์ Python `test/fixtures/make_fixtures.py` (Pillow) และโฟลเดอร์ `test/fixtures/` · ของที่ทำจริงในระยะ D เป็น TypeScript ในชุด Playwright ไม่มีไฟล์ `make_fixtures.py` ใน repository · หัวข้อนี้ปรับ 2026-12-21 ให้ตรงกับของจริง
+
+- ภาพฐาน 3 ไฟล์อยู่ใน `hw/test/e2e/fixtures/`: `base.jpg` (JPG 640 × 480 · 2,023 ไบต์) · `base.png` (PNG 640 × 480 · 1,972 ไบต์) · `base.gif` (GIF 64 × 48 · 1,140 ไบต์)
+- `helpers/files.ts` สร้างไฟล์อัปโหลด**ในหน่วยความจำ**ตอนรัน (ไม่เขียนลงดิสก์): `mockName()` ตั้งชื่อตามรูปแบบจำลอง `r<rbc>_w<wbc>_p<plt>[_<ข้อความต่อท้าย>]` ตามรายชื่อในข้อ 2–4 · `makeFile()` ใช้เนื้อไฟล์จากภาพฐานตามนามสกุล
+- ไฟล์ขนาดพอดี (TC-G2-1 ถึง TC-G2-3): `makeFile(name, { sizeBytes })` ต่อไบต์ `0x00` ท้ายภาพฐานจนได้ 5,242,879 · 5,242,880 · 5,242,881 ไบต์พอดี (magic bytes ยังเป็น JPG · `MAX_BYTES = 5 * 1024 * 1024`)
+- ชุดที่ต้องการชื่อไม่ซ้ำใช้ `many(n, prefix, …)` ได้ข้อความต่อท้าย `<prefix>01` … เช่น `r11_w1_p1_n01.jpg` … `r11_w1_p1_n30.jpg` · `fileOf.OK/WARN/ALERT/INVALID/ERROR` ใช้สร้างตัวเลขรายงานของข้อ 3
+- PNG และ GIF ใช้เนื้อไฟล์จาก `base.png` · `base.gif` (เช่น TC-G2-5 ใช้ `makeFile('r11_w1_p1_gif.gif', { type: 'gif' })`) · ไฟล์ข้อความปลอมตั้งชื่อ `.jpg` ที่แผนเดิมระบุ ไม่ได้สร้างในชุด e2e · กรณีนั้นตรวจด้วยมือใน `hw/test/EXPLORATION.md` ข้อ C1-F3
+- ไม่มีไฟล์ขนาด 5 MB เก็บใน repository เพราะสร้างในหน่วยความจำทุกครั้งที่รัน

@@ -41,6 +41,32 @@
 
 (2026-12-18 07:01Z · ทีม agent สร้างครบ 12/12 บล็อก → `plan/REPORT.md` แผนเทียบจริง · commit e267bdc)
 
+### พรอมต์ที่ทีม agent ได้รับตอน resume (หลังแก้ `blocks.json` · B02 · B04)
+
+พรอมต์ของแต่ละบล็อกที่ `agent-team` ส่งให้โมเดลอยู่ในไฟล์กราฟ ไม่ได้พิมพ์ในแชต: ก่อนแก้ [`plan/graph.json`](plan/graph.json) · ที่ใช้ตอน `run --resume` ครั้งสุดท้าย [`plan/graph.fixed.json`](plan/graph.fixed.json) (ต่างกัน 2 บล็อก · ตาม `agent-team/ledger.jsonl` มี resume 2 ครั้ง: 15:58 หลังเปลี่ยน B02 · 16:04 หลังแก้เกณฑ์ B04) · สถานะก่อน resume [`agent-team/state.before-resume.json`](agent-team/state.before-resume.json) · เหตุผลอยู่ใน [`plan/REPORT.md`](plan/REPORT.md)
+
+- **B04** เกณฑ์เสร็จ (`criteria`) เดิม:
+
+```text
+ฟังก์ชัน G8 (เหตุผล ≥ 10 ตัวอักษร นับแบบ grapheme)
+```
+
+  แก้เป็น:
+
+```text
+ฟังก์ชัน G8 (เหตุผล ≥ 10 ตัวอักษร นับแบบ Unicode code point หลังตัดช่องว่างหัวท้าย ตาม HOMEWORK-README.md และ TC-G8-2)
+```
+
+- **B02** เปลี่ยนจาก `type: image` บัญชี `cyolo` เป็นงานเขียนโค้ดของบัญชี `yolo` · พรอมต์ใหม่มีบรรทัด:
+
+```text
+หมายเหตุ: รอบแรกบล็อกนี้ใช้ทักษะ image บนบัญชี Codex แต่บัญชีนั้นไม่มีเครื่องมือสร้างภาพ จึงเปลี่ยนมาวาดด้วยโค้ดแทน
+```
+
+  (พรอมต์เต็มของ B02 และ B04 ดูที่ช่อง `prompt` ใน `plan/graph.fixed.json`)
+
+ใน repository ไม่มีบันทึกข้อความในแชตที่สั่ง resume แยกจาก 2 พรอมต์ด้านบน จึงไม่ได้เขียนขึ้นใหม่
+
 ข้อจำกัดที่พบภายหลัง: บล็อก B11 รายงาน ok แต่ขาด `eval_hidden.py` · `failover.py` · `dashboard/` (ดูบันทึก 2026-12-19 ใน `plan/REPORT.md` และ `app/TEST.md`)
 
 ## ระยะ D · ทดสอบ (D1–D5)
@@ -60,6 +86,24 @@
 ```
 
 (2026-12-18 10:01Z · แก้เว็บ 4 จุดจากผลสำรวจ D1: upstream เทียม · data-upstream 2 ที่อยู่ · report-date · backoff การส่งซ้ำ แล้วรัน 78 TC ผ่านครบ · commit a887822)
+
+### พรอมต์ที่ผู้ตรวจ D3 ได้รับ (Codex CLI · บัญชี `cyolo1`)
+
+คัดตรงตัวจากช่อง `prompt` ของ node `D3` ใน [`agent-team/d3-review/graph.json`](agent-team/d3-review/graph.json) (run `hw56a-d3-review` · การเรียกบันทึกใน [`agent-team/d3-review/ledger.jsonl`](agent-team/d3-review/ledger.jsonl)) · `PROBLEM.md` และ `HOMEWORK-README.md` ในพรอมต์คือสำเนาของไฟล์โจทย์ 9 และ README กลางที่วางไว้ใน workspace ของทีม
+
+```text
+คุณคือผู้ตรวจไขว้ (cross-review) Test Plan ของระบบ BloodCount (โจทย์ 9 · แทร็ก A · ผู้สอบ 56) ซึ่งเขียนโดย Claude (คนละค่ายกับคุณ)
+อ่าน:
+- /workspace/hw56a/test/TEST-PLAN.md (ไฟล์ที่ต้องตรวจ)
+- /workspace/hw56a/docs/PROBLEM.md (โจทย์ โดยเฉพาะหัวข้อ 4 · 5 · 9)
+- /workspace/hw56a/docs/HOMEWORK-README.md หัวข้อ "กติกากลาง" · "ระยะ D" · "ข้อกำหนดของเว็บเพื่อการตรวจ" · เกณฑ์ D2
+- /workspace/hw56a/docs/REQUIREMENTS.md (รหัส FR/BR)
+ห้ามเปิด /workspace/hw56a/docs/BUGS-SECRET.md
+ตรวจ: (1) มี Test Case ขั้นต่ำของโจทย์หัวข้อ 9 ครบทุกรหัส และผลที่คาดตรงตารางค่าขอบ (2) ทุก FR และ BR มี TC (3) ผลที่คาดของ TC ทุกข้อตรงกับโจทย์และ README (ค่าขอบ · การปัด · หน่วยนับ · สิทธิ์) (4) Exit Criteria เป็นตัวเลข (5) ช่องโหว่ที่ควรมี TC เพิ่ม
+เขียนผลเป็นไฟล์ /workspace/hw56a/test/PLAN-REVIEW.md ภาษาไทย มีหัวข้อ: ผู้ตรวจ (บัญชีและ CLI ของคุณ) · สรุป · ตารางข้อค้นพบ (รหัส F-1, F-2, … · ความรุนแรง สูง/กลาง/ต่ำ · ตำแหน่งใน TEST-PLAN (รหัส TC หรือหัวข้อ) · ปัญหา · หลักฐานจากโจทย์/README (บรรทัด/หัวข้อ) · ข้อเสนอแก้) · ถ้าไม่พบข้อรุนแรงสูงให้เขียนว่าไม่พบพร้อมเหตุผล
+ความรุนแรงสูง = ผลที่คาดผิดจากโจทย์ ขาด TC ขั้นต่ำ หรือ FR/BR ไม่มี TC · ห้ามแก้ TEST-PLAN.md เอง เขียนเฉพาะ PLAN-REVIEW.md
+เมื่อเสร็จ ตอบสั้น ๆ: จำนวนข้อค้นพบแยกตามความรุนแรง
+```
 
 ## เตรียมวันเช่า (ก่อนระยะ M/C/E)
 

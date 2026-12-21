@@ -15,15 +15,21 @@
 ## ตำแหน่งในโค้ด (`web/lib/rules.ts` ไฟล์เดียว)
 
 ```ts
-const MODE: 0 | 1 = process.env.BUG_MODE?.trim() === '1' ? 1 : 0;
+// อ่าน BUG_MODE ทุกครั้งที่เรียก (ไม่เก็บค่าตอน import)
+export function bugMode(): 0 | 1 {
+  return process.env.BUG_MODE?.trim() === '1' ? 1 : 0;
+}
 
-export const WBC_ALERT_MIN = 3 + MODE;       // BUG-01: ปกติ 3 · BUG_MODE=1 → 4
-export const TOTAL_MAX = 40 + MODE;          // BUG-02: ปกติ T > 40 · BUG_MODE=1 → T > 41
-export const NORMAL_QUEUE_CAP = 200 - MODE;  // BUG-03: ปกติ P + n ≤ 200 · BUG_MODE=1 → ≤ 199
+export function wbcAlertMin(): number { return 3 + bugMode(); }      // BUG-01: ปกติ 3 · BUG_MODE=1 → 4
+export function totalMax(): number { return 40 + bugMode(); }        // BUG-02: ปกติ T > 40 · BUG_MODE=1 → T > 41
+export function normalQueueCap(): number { return 200 - bugMode(); } // BUG-03: ปกติ P + n ≤ 200 · BUG_MODE=1 → ≤ 199
 ```
 
-- `evaluateStatus` ใช้ `WBC_ALERT_MIN` และ `TOTAL_MAX` · API ส่งชุดใช้ `NORMAL_QUEUE_CAP` · ไม่มีที่อื่นฮาร์ดโค้ดตัวเลขเหล่านี้
-- สูตร `Retry-After` ยังใช้ 200 ตามโจทย์ ไม่เปลี่ยนตาม `MODE` เพื่อให้บั๊กมีจุดเดียว
+(ปรับ 2026-12-21 ให้ตรงกับโค้ดจริง: แบบร่างระยะ A เขียนเป็นค่าคงที่ `MODE` · `WBC_ALERT_MIN` · `TOTAL_MAX` · `NORMAL_QUEUE_CAP` ที่คิดตอน import · โค้ดจริงเป็นฟังก์ชันที่อ่าน `process.env.BUG_MODE` ตอนเรียก ตัวเลขของทั้ง 3 บั๊กเหมือนเดิม · ในไฟล์จริงแต่ละฟังก์ชันเขียนหลายบรรทัด)
+
+- `evaluateStatus` ใช้ `wbcAlertMin()` และ `totalMax()` · การรับชุดปกติใช้ `normalQueueAccepts(P, n)` ซึ่งเทียบกับ `normalQueueCap()` · ไม่มีที่อื่นฮาร์ดโค้ดตัวเลขเหล่านี้
+- เมื่อ `BUG_MODE=1` บรรทัด `else if (wbc >= WBC_WARN)` ทำให้ `wbc` = 3 ได้ `WARN` ตามตารางข้างบน
+- สูตร `Retry-After` ยังใช้ 200 ตามโจทย์ (`RETRY_AFTER_BASE_CAP = 200`) ไม่เปลี่ยนตาม `BUG_MODE` เพื่อให้บั๊กมีจุดเดียว
 
 ## สอดคล้องกับเกณฑ์
 

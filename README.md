@@ -38,4 +38,4 @@ docker compose up -d --build
 
 ล็อกดิบที่เกิน 50 MB (`loadgen_raw.jsonl` · `nginx_access.log`) อยู่ในรูป `.gz` (`gzip -k` · sha256 ใน heartbeat เป็นของไฟล์ก่อนบีบอัด) · weights อยู่ใน Release `hw-final`
 
-> `submission.json` → `hw_final_commit` คือ commit สุดท้ายที่มีเนื้อหางาน (`a9e057a`) · commit ที่ติด tag `hw-final` อยู่ถัดจากนั้น 1 commit และเพิ่มเฉพาะค่านี้ เพราะ commit บันทึกรหัสของตัวเองไม่ได้ · รหัส commit ของ tag `hw-final` ส่งทาง Google Form
+> `submission.json` → `hw_final_commit` คือ commit สุดท้ายที่มีเนื้อหางาน (`5af2e24`) · commit ที่ติด tag `hw-final` อยู่ถัดจากนั้น 1 commit และเพิ่มเฉพาะค่านี้ เพราะ commit บันทึกรหัสของตัวเองไม่ได้ · รหัส commit ของ tag `hw-final` ส่งทาง Google Form
